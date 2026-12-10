@@ -270,7 +270,7 @@ const shots=[
 [['mountain','radio',2.5,'Repeat your name','A voice answers Mara’s call.'],['city','reading',2.4,'Caleb’s dinosaur','She keeps the little dinosaur beside her.'],['city','window',1,'The sunrise','For the first time, she is moving toward something.']]
 ];
 const artifacts={journal:'Thomas’s maintenance notes are full of warnings. Underneath them, Mara has written: Still moving. Still alive.',radio:'Emergency channel seven • Static. Marcus: water-treatment building. Northern station: survivor list. The chapter timeline reveals these clues in order.',supplies:'Coal, canned food, drinking water, tools, rail manual, blankets and Caleb’s small dinosaur.'};
-let current=0,shot=0,timer=null,playing=false,voiceRun=0,narrating=false,cinema=false,voiceAudio=null,kokoroPromise=null; const outside=document.createElement('img');outside.className='lt-outside';outside.alt='Mara outside the train';outside.hidden=true;sceneEl.append(outside);
+let current=0,shot=0,timer=null,playing=false,voiceRun=0,narrating=false,cinema=false,voiceAudio=null; const outside=document.createElement('img');outside.className='lt-outside';outside.alt='Mara outside the train';outside.hidden=true;sceneEl.append(outside);
 try{current=Math.max(0,Math.min(story.length-1,Number(localStorage.getItem('lastTrainChapter'))||0));}catch(e){}
 function setTrack(){
  const t=document.querySelector('.train'), bed=sceneEl.querySelector('.tracks'); if(!t||!bed)return;
@@ -311,18 +311,13 @@ $('ltPlay').onclick=()=>{if(playing){stopDrama();return;}playing=true;$('ltPlay'
 async function startNarration(){
  if(narrating)stopVoice();
  narrating=true;$('ltNarrate').textContent='Stop narration';const token=++voiceRun;
- const parts=story[current].text.match(/[^.!?]+[.!?]+|[^.!?]+$/g)||[story[current].text];
- function sync(i){if(playing){const target=Math.min(shots[current].length-1,Math.floor(i*shots[current].length/parts.length));if(target!==shot){shot=target;renderShot();}}}
- function finish(){if(token!==voiceRun)return;narrating=false;$('ltNarrate').textContent='Listen to chapter';if(playing){stopDrama();$('ltSceneStatus').textContent='Chapter complete • Continue to the next chapter when ready.';}}
- function browserVoice(i){if(token!==voiceRun)return;if(i>=parts.length){finish();return;}if(!('speechSynthesis' in window)){finish();return;}sync(i);const u=new SpeechSynthesisUtterance(parts[i].trim());u.rate=.91;u.lang='en-US';const voices=speechSynthesis.getVoices();u.voice=voices.find(v=>/Aria|Jenny|Samantha|Zira|Ava/.test(v.name)&&/^en/.test(v.lang))||voices.find(v=>/^en/.test(v.lang))||null;u.onend=()=>browserVoice(i+1);u.onerror=finish;speechSynthesis.speak(u);}
- let i=0;
  try{
- $('ltSceneStatus').textContent='Loading Kokoro Heart narration (first use downloads the model)…';
- if(!kokoroPromise)kokoroPromise=import('https://cdn.jsdelivr.net/npm/kokoro-js@1.2.1/+esm').then(m=>m.KokoroTTS.from_pretrained('onnx-community/Kokoro-82M-v1.0-ONNX',{dtype:'q8',device:'wasm'})).catch(e=>{kokoroPromise=null;throw e;});
- const tts=await kokoroPromise;if(token!==voiceRun)return;
- for(;i<parts.length;i++){if(token!==voiceRun)return;sync(i);const audio=await tts.generate(parts[i].trim(),{voice:'af_heart',speed:.95});if(token!==voiceRun)return;const url=URL.createObjectURL(audio.toBlob());const player=new Audio(url);voiceAudio=player;try{await new Promise((resolve,reject)=>{player.onended=resolve;player.onerror=reject;player.play().catch(reject);});}finally{URL.revokeObjectURL(url);} }
- finish();
- }catch(e){if(token===voiceRun){$('ltSceneStatus').textContent='Kokoro unavailable • using browser narration';browserVoice(i);}}
+ const player=new Audio('assets/narration/chapter-'+String(current+1).padStart(2,'0')+'.mp3');voiceAudio=player;player.preload='metadata';
+ $('ltSceneStatus').textContent='Loading Mara’s recorded narration…';
+ player.ontimeupdate=()=>{if(token!==voiceRun||!playing||!Number.isFinite(player.duration))return;const target=Math.min(shots[current].length-1,Math.floor(player.currentTime/player.duration*shots[current].length));if(target!==shot){shot=target;renderShot();}};
+ player.onended=()=>{if(token!==voiceRun)return;narrating=false;$('ltNarrate').textContent='Listen to chapter';if(playing)stopDrama();$('ltSceneStatus').textContent='Chapter complete • Continue to the next chapter when ready.';};
+ await player.play();if(token!==voiceRun)return; $('ltSceneStatus').textContent='Playing Mara’s Kokoro Heart narration';
+ }catch(e){if(token!==voiceRun)return;stopVoice();stopDrama();$('ltSceneStatus').textContent='Recorded narration is not available yet. No robotic fallback will play.';}
 }
 $('ltNarrate').onclick=()=>{if(narrating){stopVoice();if(playing)stopDrama();return;}startNarration();};
 document.querySelectorAll('[data-lt-artifact]').forEach(b=>b.onclick=()=>{const el=$('ltArtifact');el.textContent=artifacts[b.dataset.ltArtifact];el.hidden=false;});
