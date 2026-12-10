@@ -5,6 +5,45 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>Last Train - Zombie World</title>
   <link rel="stylesheet" href="assets/css/style.css" />
+<style>
+/* V7: grounded rail geometry and cinematic novel mode */
+#ltViewport{position:relative;overflow:hidden;min-height:320px;isolation:isolate;background:#101012}
+#ltViewport>.scene{height:100%;width:100%;position:absolute;inset:0;transform-origin:var(--camera-origin,50% 65%);transition:transform 2.6s cubic-bezier(.2,.7,.25,1),transform-origin 2.6s ease}
+.scene.art-mode .train,.scene.art-mode.bg-night .train{animation:none!important;transform:translateX(-50%)!important;bottom:calc(13% - min(1390px,96vw,180cqh)*.112)!important}
+.scene.art-mode .tracks{opacity:1!important;z-index:5;top:83%;bottom:0;height:auto;border:0;background:linear-gradient(180deg,#655d50 0%,#34312c 22%,#262421 100%);overflow:hidden;pointer-events:none}
+.scene.art-mode .tracks::before{content:"";position:absolute;inset:0;background:repeating-linear-gradient(105deg,transparent 0 62px,#181716 64px 72px,#65584a 73px 87px,#40352a 88px 99px,transparent 100px 112px);background-size:var(--rail-tile,112px) 100%;animation:ltSleepers var(--rail-time,1.55s) linear infinite}
+.scene.art-mode .tracks::after{content:"";position:absolute;inset:0;box-shadow:inset 0 3px 8px #1118,inset 0 -12px 20px #0008;pointer-events:none}
+.scene.art-mode .track{left:0;right:0;height:6px;animation:none;background:linear-gradient(#a59c8e,#635d56 38%,#272421 50%,#171719 100%);box-shadow:0 3px 2px #0009;z-index:2}
+.scene.art-mode .track-a{top:calc(var(--rail-contact,87%) - 83%);bottom:auto;top:var(--rail-local,23.5%)}
+.scene.art-mode .track-b{top:76%;bottom:auto;height:8px}
+@keyframes ltSleepers{to{background-position-x:calc(-1 * var(--rail-tile,112px))}}
+.scene.art-mode .art-panel{animation-duration:160s!important}
+.scene.speed-2 .art-panel{animation-duration:80s!important}.scene.speed-4 .art-panel{animation-duration:40s!important}
+.scene.speed-2 .tracks{--rail-time:.775s}.scene.speed-4 .tracks{--rail-time:.3875s}
+.scene.paused .tracks::before,.scene.paused .wheels i::before,.scene.paused .wheels::before,.scene.paused .wheels::after,.scene.lt-stopped .tracks::before,.scene.lt-stopped .wheels i::before,.scene.lt-stopped .wheels::before,.scene.lt-stopped .wheels::after,.scene.lt-stopped .art-panel{animation-play-state:paused!important}
+.scene.art-mode .wheels i::before{animation-duration:1.55s!important}.scene.art-mode .wheels i:nth-child(4)::before{animation-duration:.775s!important}
+.scene.speed-2 .wheels i::before,.scene.speed-2 .wheels::before,.scene.speed-2 .wheels::after{animation-duration:.775s!important}
+.scene.speed-4 .wheels i::before,.scene.speed-4 .wheels::before,.scene.speed-4 .wheels::after{animation-duration:.3875s!important}
+.scene.speed-2 .wheels i:nth-child(4)::before{animation-duration:.3875s!important}.scene.speed-4 .wheels i:nth-child(4)::before{animation-duration:.19375s!important}
+#ltMode{white-space:nowrap}body.lt-cinema #app{height:auto;min-height:100svh;grid-template-rows:auto minmax(320px,58vh) auto}
+body.lt-cinema .bottom-hud{display:none}body:not(.lt-cinema) #ltStory,body:not(.lt-cinema) #ltCaption,body:not(.lt-cinema) #ltVideo{display:none!important}
+#ltStory{padding:clamp(16px,3vw,40px);max-width:1180px;width:100%;margin:auto;color:#e8dfd1;display:grid;grid-template-columns:minmax(170px,240px) 1fr;gap:26px}
+#ltStory h2{font:500 clamp(24px,3vw,38px)/1.2 Georgia,serif;margin:8px 0 14px}#ltStory h3{margin:0 0 12px;font-size:12px;letter-spacing:.13em;color:#d9ab70;text-transform:uppercase}
+#ltStory button,#ltMode{border:1px solid #6b5945;background:#211e1a;color:#eee3cf;border-radius:6px;padding:10px 12px;cursor:pointer}
+#ltStory button:hover,#ltStory button:focus-visible,#ltMode:focus-visible{border-color:#f7c65a}
+#ltStory button[aria-current="true"]{background:#4b3522;border-color:#e1ae6d}#ltStory button:disabled{opacity:.4;cursor:default}
+#ltChapters{display:flex;flex-direction:column;gap:5px;max-height:440px;overflow:auto}#ltChapters button{text-align:left;font-size:12px}
+#ltStory .lt-actions{display:flex;gap:8px;flex-wrap:wrap;margin:12px 0}
+#ltText{font:18px/1.7 Georgia,serif;max-height:320px;overflow:auto;white-space:pre-wrap;padding:10px 14px 10px 0;border-top:1px solid #3c332b}
+#ltStory .lt-kicker{color:#d9ab70;font-size:11px;letter-spacing:.16em;text-transform:uppercase}
+#ltCaption{position:absolute;z-index:35;bottom:5%;left:5%;right:5%;pointer-events:none;text-shadow:0 2px 6px black}
+#ltCaption strong{display:block;font:500 clamp(20px,3vw,38px)/1.2 Georgia,serif;color:#fff4d9}#ltCaption span{display:inline-block;background:#090a0bd9;padding:8px 12px;max-width:650px;color:#eee4d8;font-size:14px}
+#ltViewport::after{content:"";position:absolute;inset:0;pointer-events:none;z-index:29;box-shadow:inset 0 0 100px 20px #0005}
+#ltVideo{position:absolute;inset:0;width:100%;height:100%;object-fit:contain;background:#090a0b;z-index:34}
+#ltArtifact{border:1px solid #594735;background:#171410;padding:15px;line-height:1.5;margin:12px 0}#ltArtifact[hidden],#ltVideo[hidden]{display:none!important}
+@media(max-width:700px){#ltStory{grid-template-columns:1fr;gap:14px}#ltChapters{flex-direction:row;max-height:none;overflow-x:auto}#ltChapters button{min-width:145px}body.lt-cinema #app{grid-template-rows:auto minmax(320px,48vh) auto}#ltCaption span{font-size:12px}}
+@media(prefers-reduced-motion:reduce){#ltViewport>.scene{transition:none!important;transform:none!important}.scene.art-mode .tracks::before{animation:none!important}}
+</style>
 </head>
 <body>
   <div id="app">
@@ -13,14 +52,14 @@
         <h1>Last Train</h1>
         <p id="statusText">Life continues while the world falls apart outside.</p>
       </div>
-      <div class="stats">
+      <div class="stats"><button id="ltMode" type="button">Explore live train</button>
         <span id="timeLabel">07:00</span>
         <span id="dayLabel">Day 1</span>
         <span id="weatherLabel">Clear</span>
       </div>
     </header>
 
-    <main id="scene" class="scene morning art-mode">
+    <div id="ltViewport"><main id="scene" class="scene morning art-mode">
       <div id="artWorld" class="art-world" aria-hidden="true">
         <div class="art-panel art-panel-a"></div>
         <div class="art-panel art-panel-b"></div>
@@ -104,7 +143,7 @@
 
       <div id="sceneFade" class="scene-fade"></div>
       <div id="eventBanner" class="event-banner hidden"></div>
-    </main>
+    </main><video id="ltVideo" playsinline controls hidden></video><div id="ltCaption"><strong id="ltShotTitle"></strong><span id="ltShotText"></span></div></div>
 
     <aside class="hud bottom-hud">
       <div class="activity-card">
@@ -134,11 +173,64 @@
         <span id="audioDetail">Click Start Story Audio to begin the one-hour journey.</span>
       </div>
     </aside>
+<section id="ltStory" aria-label="Interactive novel"><nav aria-label="Chapters"><h3>The journey / 15 chapters</h3><div id="ltChapters"></div></nav><article><div class="lt-kicker" id="ltProgress"></div><h2 id="ltTitle"></h2><div class="lt-actions"><button id="ltPlay">Play mini-drama</button><button id="ltNarrate">Listen to chapter</button><button id="ltNext">Next scene</button><button id="ltPrevChapter">Previous chapter</button><button id="ltNextChapter">Next chapter</button></div><div id="ltSceneStatus" role="status"></div><div class="lt-actions"><button data-lt-artifact="journal">Mara’s journal</button><button data-lt-artifact="radio">Radio log</button><button data-lt-artifact="supplies">Supplies</button></div><div id="ltArtifact" hidden></div><div id="ltText" tabindex="0"></div></article></section>
   </div>
 
   <script src="assets/data/story.js"></script>
+<script>window.ZOMBIE_TRAIN_STORY.push(...[{"title":"Chapter 11 — The Last Drop","mood":"danger","text":"The faucet coughed once and went silent. I looked at the empty cup. The water supply was almost gone.\n\nRain began ticking on the roof. I found Thomas's old collection tarp and secured it while the train stood on an empty siding. The storm gave me enough water to buy time, not enough to stop worrying.\n\nAs I climbed back inside, lightning revealed a figure standing beside the rails. It raised one hand. Then it was gone."},{"title":"Chapter 12 — The Bridge","mood":"danger","text":"The bridge appeared through the fog, a black line over a flooded river. Something was wrong with its far end. I stopped before reaching it.\n\nI stared through the binoculars. A warning flag hung from a broken signal. Someone had put it there recently.\n\nOn the back of the flag, written in white paint, was a single word: NORTH. For the first time in months, I had a direction that came from another human being."},{"title":"Chapter 13 — The Knock","mood":"radio","text":"Three knocks came from the workshop door. I held my breath. The dead do not usually knock like that.\n\nA stranger called through the metal. She said her name was Ruth. She had been following the railway to a settlement. I passed a bottle of water through the window without opening the door.\n\nBefore she disappeared into the trees, she told me something I could not stop thinking about. There was a list of survivors at the old northern station."},{"title":"Chapter 14 — The Names","mood":"memory","text":"The station was empty when I arrived. A board beside the platform was covered in names, dates, and arrows. I searched every line.\n\nHalfway down, in handwriting I almost recognized, were the words Ellison family. Three people. Northbound.\n\nI touched the letters. I could not tell when they had been written. I could not tell whether they meant my family. But my hands were shaking.\n\nThe radio crackled before I could take another breath."},{"title":"Chapter 15 — Still Moving","mood":"ending","text":"The voice on the radio asked for anyone traveling north. I answered. My name is Mara Ellison. I'm looking for my family.\n\nFor a long time there was only static. Then a faint voice asked me to repeat my name.\n\nI did. The signal faded before I could make out the reply. I took Caleb's little dinosaur from my backpack and placed it beside the window.\n\nThe train rolled into the sunrise. For once, I was not moving just to stay alive. I was moving toward something."}]);</script>
   <script src="assets/js/app.js"></script>
   <script src="assets/js/ambient.js"></script>
   <script src="assets/js/audio.js"></script>
+<script>
+(()=>{
+const $=id=>document.getElementById(id);
+const story=window.ZOMBIE_TRAIN_STORY;
+const chapters=$('ltChapters'), sceneEl=$('scene'), viewport=$('ltViewport'), video=$('ltVideo');
+const shots=[
+[['station','window',1,'The last platform','The crowd separates Mara from her family.'],['city','standing',2.4,'Thomas Vale','A stranger pulls her toward the rail yard.'],['station','coal',2.1,'The escape','The locomotive moves. Thomas disappears behind her.']],
+[['city','coal',2.1,'The engine','Every unfamiliar noise could mean trouble.'],['city','repairing',2.4,'Thomas’s manual','She studies the maintenance notes.'],['mountain','radio',2.2,'A voice in the dark','The radio calls out; nobody answers.']],
+[['city','eating',2.2,'An ordinary morning','The smallest things remind her of home.'],['city','reading',2.4,'Caleb','She keeps his little dinosaur beneath her bunk.'],['mountain','window',2.6,'What if?','What if they are still out there?']],
+[['city','window',1,'Kayla’s street','Smoke rises over the neighborhood.'],['station','standing',2.4,'A choice','Stopping might mean never leaving again.'],['city','reading',2.3,'The guilt','She keeps moving.']],
+[['mountain','reading',2.3,'Evan','A memory returns in the quiet carriage.'],['mountain','window',2.5,'The unanswered message','Later was something she thought she owned.'],['city','standing',1,'Another day','The train carries her forward.']],
+[['city','coal',2.1,'Pressure falling','The engine struggles on the incline.'],['city','coal',2.6,'A slip','The train keeps moving without her.'],['mountain','standing',2.3,'Back inside','She survives, but the coal still needs moving.']],
+[['city','repairing',2.5,'The knocking','Something is wrong beneath the engine.'],['station','repairing',2.1,'On the siding','The locomotive is stopped while she works.',true],['city','coal',1,'Moving again','The noise is gone. For now.']],
+[['mountain','radio',2.6,'Static','A boy calls for help.'],['mountain','radio',2.2,'Marcus','The transmission fades.'],['city','window',1,'Still alive','Somebody else made it another day.']],
+[['mountain','sleeping',2.2,'A long night','Mara is exhausted by the responsibility of surviving.'],['mountain','window',2.5,'The passing world','She lets the fear pass without following it.'],['city','reading',1,'Morning','She chooses another day.']],
+[['city','window',1,'The tracks ahead','The tracks lead forward.'],['mountain','coal',2.1,'The machine','She listens to the engine breathe.'],['city','standing',2.4,'Still moving','For now, the train and Mara survive.']],
+[['swamp','eating',2.5,'The empty cup','The last of the water is gone.'],['swamp','repairing',1,'The storm','Mara gathers rainwater on a deserted siding.',true],['swamp','window',2.4,'Lightning','A figure stands beside the railway.',true]],
+[['swamp','window',1,'The bridge','A damaged crossing appears through the fog.',true],['station','standing',2.4,'The warning','Someone left a warning flag.',true],['station','window',2.2,'North','One word offers a new direction.',true]],
+[['mountain','repairing',2.5,'Three knocks','A stranger calls through the workshop door.',true],['mountain','window',2.3,'Ruth','She speaks of a northern settlement.',true],['city','radio',1,'A list of survivors','Mara has a reason to search again.']],
+[['station','window',1,'The station','An empty platform holds a message board.',true],['station','standing',2.4,'Ellison family','Three people. Northbound.',true],['station','radio',2.5,'The radio crackles','A voice interrupts the silence.',true]],
+[['mountain','radio',2.5,'Repeat your name','A voice answers Mara’s call.'],['city','reading',2.4,'Caleb’s dinosaur','She keeps the little dinosaur beside her.'],['city','window',1,'The sunrise','For the first time, she is moving toward something.']]
+];
+const artifacts={journal:'Thomas’s maintenance notes are full of warnings. Underneath them, Mara has written: Still moving. Still alive.',radio:'Emergency channel seven • Static. Marcus: water-treatment building. Northern station: survivor list. The chapter timeline reveals these clues in order.',supplies:'Coal, canned food, drinking water, tools, rail manual, blankets and Caleb’s small dinosaur.'};
+let current=0,shot=0,timer=null,playing=false,voiceRun=0,narrating=false,cinema=false;
+try{current=Math.max(0,Math.min(story.length-1,Number(localStorage.getItem('lastTrainChapter'))||0));}catch(e){}
+function setTrack(){const t=document.querySelector('.train'), wheel=document.querySelector('.wheels i'); if(!t||!wheel)return; const w=t.offsetWidth; sceneEl.style.setProperty('--rail-tile',Math.max(28,Math.PI*w*.063)+'px');}
+new ResizeObserver(setTrack).observe(sceneEl);setTrack();
+function stopDrama(){clearTimeout(timer);playing=false;$('ltPlay').textContent='Play mini-drama';video.pause();video.hidden=true;}
+function stopVoice(){voiceRun++;narrating=false;if('speechSynthesis' in window)speechSynthesis.cancel();$('ltNarrate').textContent='Listen to chapter';}
+function renderShot(){const s=shots[current][shot];clearTimeout(radioEventTimer);clearTimeout(worldReturnTimer);clearTimeout(showEvent.t);eventBanner.classList.add('hidden');
+applyWorldArt(s[0]);applyBackgroundSceneClass(s[0]==='mountain'?'bg-night':s[0]==='station'?'bg-sunset':'bg-daytime');setWeather(s[0]==='swamp'?'Rain':'Clear');
+const art=s[1],routine=routines.find(r=>r.art===art);if(routine){applyRoutine(routine);}else{girl.className='girl standing';setCharacterArt(art);girlProp.textContent='';applyTrainCar('living');}
+sceneEl.classList.toggle('lt-stopped',!!s[5]);sceneEl.style.setProperty('--camera-origin',art==='radio'||art==='repairing'?'50% 64%':art==='coal'?'76% 65%':'28% 65%');sceneEl.style.transform='scale('+s[2]+')';
+$('ltShotTitle').textContent=s[3];$('ltShotText').textContent=s[4];$('ltSceneStatus').textContent='Scene '+(shot+1)+' of '+shots[current].length+' • '+s[3];
+if(current===0&&shot===2)spawnZombie(5,.8);
+const clip=window.LAST_TRAIN_CLIPS?.[current+1]?.[shot+1];
+video.pause();video.hidden=true;
+if(playing&&clip){video.src=clip;video.hidden=false;video.play().catch(()=>{video.hidden=true;});}
+}
+function advance(){if(shot+1<shots[current].length){shot++;renderShot();return true;}stopDrama();$('ltSceneStatus').textContent='Chapter complete • Continue to the next chapter when ready.';return false;}
+function schedule(){clearTimeout(timer);if(playing)timer=setTimeout(()=>{if(advance())schedule();},10000);}
+function showChapter(n){stopDrama();stopVoice();current=Math.max(0,Math.min(story.length-1,n));shot=0;try{localStorage.setItem('lastTrainChapter',current);}catch(e){}$('ltTitle').textContent=story[current].title;$('ltProgress').textContent='Chapter '+(current+1)+' of '+story.length;$('ltText').textContent=story[current].text;$('ltText').scrollTop=0;$('ltArtifact').hidden=true;$('ltPrevChapter').disabled=current===0;$('ltNextChapter').disabled=current===story.length-1;Array.from(chapters.children).forEach((b,i)=>b.setAttribute('aria-current',String(i===current)));if(cinema)renderShot();}
+story.forEach((c,i)=>{const b=document.createElement('button');b.textContent=c.title;b.addEventListener('click',()=>showChapter(i));chapters.appendChild(b);});
+$('ltPrevChapter').onclick=()=>showChapter(current-1);$('ltNextChapter').onclick=()=>showChapter(current+1);
+$('ltNext').onclick=()=>{if(advance()&&playing)schedule();};
+$('ltPlay').onclick=()=>{if(playing){stopDrama();return;}playing=true;$('ltPlay').textContent='Pause mini-drama';shot=0;renderShot();schedule();};
+$('ltNarrate').onclick=()=>{if(narrating){stopVoice();return;}if(!('speechSynthesis'in window)){$('ltSceneStatus').textContent='Narration unavailable in this browser.';return;}narrating=true;$('ltNarrate').textContent='Stop narration';const token=++voiceRun;const parts=story[current].text.match(/[^.!?]+[.!?]+|[^.!?]+$/g)||[story[current].text];let i=0;function speak(){if(token!==voiceRun)return;if(i>=parts.length){narrating=false;$('ltNarrate').textContent='Listen to chapter';return;}const u=new SpeechSynthesisUtterance(parts[i++].trim());u.rate=.91;u.lang='en-US';const voices=speechSynthesis.getVoices();u.voice=voices.find(v=>/Aria|Jenny|Samantha|Zira|Ava/.test(v.name)&&/^en/.test(v.lang))||voices.find(v=>/^en/.test(v.lang))||null;u.onend=speak;u.onerror=()=>{if(token===voiceRun){narrating=false;$('ltNarrate').textContent='Listen to chapter';}};speechSynthesis.speak(u);}speak();};
+document.querySelectorAll('[data-lt-artifact]').forEach(b=>b.onclick=()=>{const el=$('ltArtifact');el.textContent=artifacts[b.dataset.ltArtifact];el.hidden=false;});
+function toggle(on){cinema=on;document.body.classList.toggle('lt-cinema',on);$('ltMode').textContent=on?'Explore live train':'Read / watch story';if(on){const oldPause=$('storyPauseBtn');if(!oldPause.disabled&&oldPause.textContent==='Pause Story')oldPause.click();paused=true;sceneEl.classList.remove('paused');if(!artMode)visualBtn.click();clearTimeout(radioEventTimer);clearTimeout(worldReturnTimer);showChapter(current);}else{stopDrama();stopVoice();sceneEl.style.transform='';sceneEl.classList.remove('lt-stopped','paused');paused=false;pauseBtn.textContent='Pause';setWeather('Clear');updateRoutine(true);changeBackgroundScene(backgroundSceneIndex,true);}requestAnimationFrame(setTrack);}
+$('ltMode').onclick=()=>toggle(!cinema);toggle(true);
+})();</script>
 </body>
 </html>
