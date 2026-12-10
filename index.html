@@ -111,25 +111,45 @@ body.lt-cinema .lt-distant{opacity:.85;filter:brightness(.85);animation:ltPass l
 @keyframes ltPass{from{transform:translateX(0) rotate(-2deg)}to{transform:translateX(-140vw) rotate(2deg)}}
 @media(prefers-reduced-motion:reduce){body.lt-cinema #girlArt,body.lt-cinema .lt-outside{animation:none!important}}
 </style><style>
-/* Memory layer: fixed-height reserved strip outside the train viewport; no scene changes. */
-body.lt-cinema #app{grid-template-rows:auto minmax(320px,58vh) auto auto}
-#ltMemoryRail{height:clamp(142px,19vw,210px);width:min(100%,1180px);margin:0 auto;position:relative;pointer-events:none;grid-row:auto}
-#ltMemoryRail[hidden]{display:block;visibility:hidden}
+/* Memory theater: a dedicated editorial sidecar, never over the train. */
+body.lt-cinema #app{grid-template-rows:auto minmax(320px,58vh) auto}
+#ltStory{grid-template-columns:minmax(160px,210px) minmax(0,1fr) minmax(200px,300px);max-width:1440px;align-items:start}
+#ltStory article{min-width:0}
+#ltMemoryRail{grid-column:3;grid-row:1;position:sticky;top:16px;min-width:0;pointer-events:none;align-self:start;margin:0;padding:0;width:100%;height:auto}
+#ltMemoryRail[hidden]{display:none}
 body:not(.lt-cinema) #ltMemoryRail{display:none!important}
-.lt-memory-tile{position:absolute;top:8px;left:var(--memory-x,50%);transform:translateX(-50%);width:clamp(126px,17vw,190px);aspect-ratio:1;overflow:hidden;border:1px solid #b49970;border-radius:8px;box-shadow:0 6px 24px #0008;background:#211c18;animation:ltMemoryAppear .55s ease both}
-#ltMemoryRail[data-side="0"]{--memory-x:20%}#ltMemoryRail[data-side="1"]{--memory-x:50%}#ltMemoryRail[data-side="2"]{--memory-x:80%}
-.lt-memory-image{position:absolute;inset:0;background-size:cover;background-position:center;background-color:#3a3129;overflow:hidden;animation:ltMemoryPan 10s ease-out both}
-.lt-memory-image[data-world="home"]{background:linear-gradient(125deg,#79604b,#30251d 75%)}
-.lt-memory-image::after{content:"";position:absolute;inset:0;box-shadow:inset 0 0 30px #0009;pointer-events:none}
-.lt-memory-mara{position:absolute;bottom:9%;left:5%;height:85%;width:67%;object-fit:contain;object-position:center bottom;filter:drop-shadow(0 3px 4px #0009);animation:ltMemoryAct 3s ease-in-out infinite}
-.lt-memory-prop{position:absolute;right:5%;bottom:18%;width:41%;filter:drop-shadow(0 3px 4px #0008)}
-.lt-memory-prop svg{display:block;width:100%;height:auto}
-.lt-memory-caption{position:absolute;bottom:0;left:0;right:0;background:linear-gradient(transparent,#0b0908e8 35%);padding:19px 9px 9px;color:#f5e5ce;font:12px/1.3 Georgia,serif;text-shadow:0 1px 3px black}
-@keyframes ltMemoryAppear{from{opacity:0;transform:translateX(-50%) scale(.96)}to{opacity:1;transform:translateX(-50%) scale(1)}}
+.lt-memory-tile{position:relative;width:100%;aspect-ratio:4/5;overflow:hidden;border:1px solid #75614a;border-radius:6px;box-shadow:0 12px 32px #0007;background:#201b17;animation:ltMemoryAppear .65s ease both;isolation:isolate}
+.lt-memory-image{position:absolute;inset:0;background-size:cover;background-position:center;background-color:#3a3129;overflow:hidden;animation:ltMemoryPan 11s ease-out both}
+.lt-memory-image[data-world="engine"]{background-size:260% auto;background-position:93% 59%}
+.lt-memory-image[data-world="workshop"]{background-size:230% auto;background-position:49% 56%}
+.lt-memory-image[data-world="living"],.lt-memory-image[data-world="home"]{background-position:center;background-size:cover}
+.lt-memory-image[data-world="city"]{background-position:50% 70%}
+.lt-memory-image::after{content:"";position:absolute;inset:0;z-index:5;box-shadow:inset 0 0 48px 12px #100c0988;pointer-events:none;background:linear-gradient(180deg,#b38a4512,transparent 35%,#170e0929)}
+.lt-memory-mara,.lt-memory-extra{position:absolute;object-fit:contain;object-position:center bottom;filter:drop-shadow(0 6px 5px #000a) saturate(.83) sepia(.09)}
+.lt-memory-mara{bottom:11%;left:18%;height:78%;width:64%;z-index:3;animation:ltMemoryAct 3.2s ease-in-out infinite}
+.lt-memory-extra{z-index:1;animation:ltMemoryCrowd 4.5s linear infinite}
+.lt-memory-crowd-scene .lt-memory-mara{left:20%;height:78%;animation:ltMemoryRun 2.8s ease-in-out infinite}
+.lt-memory-engine-detail .lt-memory-mara{left:30%;height:80%}
+.lt-memory-atmosphere{position:absolute;inset:0;z-index:4;pointer-events:none}
+.lt-memory-atmosphere.rain,.lt-memory-atmosphere.snow{background:repeating-linear-gradient(115deg,transparent 0 16px,#c6d2d62b 17px 18px,transparent 19px 34px);background-size:80px 80px;animation:ltMemoryRain .75s linear infinite}
+.lt-memory-atmosphere.snow{background:radial-gradient(circle,#fff9 1px,transparent 2px);background-size:29px 35px;animation-duration:3s}
+.lt-memory-atmosphere.steam,.lt-memory-atmosphere.smoke{background:radial-gradient(ellipse at 63% 55%,#a7a5a354,transparent 58%);filter:blur(8px);animation:ltMemoryDrift 4s ease-in-out infinite}
+.lt-memory-atmosphere.fire,.lt-memory-atmosphere.sunrise{background:radial-gradient(ellipse at 84% 47%,#db743b50,transparent 60%);mix-blend-mode:screen;animation:ltMemoryDrift 2s ease-in-out infinite}
+.lt-memory-atmosphere.lightning{animation:ltMemoryFlash 5s linear infinite}
+.lt-memory-caption{position:absolute;bottom:0;left:0;right:0;z-index:6;background:linear-gradient(transparent,#0b0908f2 63%);padding:48px 14px 16px;color:#f5e5ce;text-shadow:0 2px 5px #000}
+.lt-memory-caption span{display:block;color:#d9b78c;font:10px/1.3 system-ui,sans-serif;letter-spacing:.2em;margin-bottom:6px}
+.lt-memory-caption strong{display:block;font:500 clamp(17px,1.6vw,23px)/1.15 Georgia,serif}
+@keyframes ltMemoryAppear{from{opacity:0;transform:translateY(7px) scale(.98)}to{opacity:1;transform:none}}
 @keyframes ltMemoryPan{from{transform:scale(1.02)}to{transform:scale(1.12) translate(-2%,1%)}}
-@keyframes ltMemoryAct{0%,100%{transform:translateY(0)}50%{transform:translateY(-3px)}}
-@media(max-width:700px){body.lt-cinema #app{grid-template-rows:auto minmax(320px,48vh) auto auto}#ltMemoryRail[data-side="0"]{--memory-x:24%}#ltMemoryRail[data-side="2"]{--memory-x:76%}}
-@media(prefers-reduced-motion:reduce){.lt-memory-tile,.lt-memory-image,.lt-memory-mara{animation:none}}
+@keyframes ltMemoryAct{0%,100%{translate:0 0}50%{translate:0 -3px}}
+@keyframes ltMemoryCrowd{from{translate:-35% 0}to{translate:55% -2%}}
+@keyframes ltMemoryRun{0%,100%{translate:-9% 0;rotate:-5deg}50%{translate:12% -3%;rotate:-2deg}}
+@keyframes ltMemoryRain{to{background-position:25px 80px}}
+@keyframes ltMemoryDrift{50%{opacity:.55;transform:translate(-9%,-5%) scale(1.13)}}
+@keyframes ltMemoryFlash{0%,92%,100%{background:transparent}94%{background:#e2ebef55}}
+@media(max-width:1050px){#ltStory{grid-template-columns:minmax(145px,190px) minmax(0,1fr) minmax(175px,220px);gap:16px}}
+@media(max-width:760px){#ltStory{grid-template-columns:1fr}#ltStory nav{grid-row:1}#ltMemoryRail{grid-column:1;grid-row:2;position:relative;top:auto;width:min(100%,290px);justify-self:center}#ltStory article{grid-row:3}.lt-memory-tile{aspect-ratio:4/3}body.lt-cinema #app{grid-template-rows:auto minmax(320px,48vh) auto}}
+@media(prefers-reduced-motion:reduce){.lt-memory-tile,.lt-memory-image,.lt-memory-mara,.lt-memory-extra,.lt-memory-atmosphere{animation:none}}
 </style></head>
 <body>
   <div id="app">
