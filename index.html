@@ -110,6 +110,26 @@ body.lt-cinema .lt-outside[hidden]{display:none}
 body.lt-cinema .lt-distant{opacity:.85;filter:brightness(.85);animation:ltPass linear forwards!important}
 @keyframes ltPass{from{transform:translateX(0) rotate(-2deg)}to{transform:translateX(-140vw) rotate(2deg)}}
 @media(prefers-reduced-motion:reduce){body.lt-cinema #girlArt,body.lt-cinema .lt-outside{animation:none!important}}
+</style><style>
+/* Memory layer: fixed-height reserved strip outside the train viewport; no scene changes. */
+body.lt-cinema #app{grid-template-rows:auto minmax(320px,58vh) auto auto}
+#ltMemoryRail{height:clamp(142px,19vw,210px);width:min(100%,1180px);margin:0 auto;position:relative;pointer-events:none;grid-row:auto}
+#ltMemoryRail[hidden]{display:block;visibility:hidden}
+body:not(.lt-cinema) #ltMemoryRail{display:none!important}
+.lt-memory-tile{position:absolute;top:8px;left:var(--memory-x,50%);transform:translateX(-50%);width:clamp(126px,17vw,190px);aspect-ratio:1;overflow:hidden;border:1px solid #b49970;border-radius:8px;box-shadow:0 6px 24px #0008;background:#211c18;animation:ltMemoryAppear .55s ease both}
+#ltMemoryRail[data-side="0"]{--memory-x:20%}#ltMemoryRail[data-side="1"]{--memory-x:50%}#ltMemoryRail[data-side="2"]{--memory-x:80%}
+.lt-memory-image{position:absolute;inset:0;background-size:cover;background-position:center;background-color:#3a3129;overflow:hidden;animation:ltMemoryPan 10s ease-out both}
+.lt-memory-image[data-world="home"]{background:linear-gradient(125deg,#79604b,#30251d 75%)}
+.lt-memory-image::after{content:"";position:absolute;inset:0;box-shadow:inset 0 0 30px #0009;pointer-events:none}
+.lt-memory-mara{position:absolute;bottom:9%;left:5%;height:85%;width:67%;object-fit:contain;object-position:center bottom;filter:drop-shadow(0 3px 4px #0009);animation:ltMemoryAct 3s ease-in-out infinite}
+.lt-memory-prop{position:absolute;right:5%;bottom:18%;width:41%;filter:drop-shadow(0 3px 4px #0008)}
+.lt-memory-prop svg{display:block;width:100%;height:auto}
+.lt-memory-caption{position:absolute;bottom:0;left:0;right:0;background:linear-gradient(transparent,#0b0908e8 35%);padding:19px 9px 9px;color:#f5e5ce;font:12px/1.3 Georgia,serif;text-shadow:0 1px 3px black}
+@keyframes ltMemoryAppear{from{opacity:0;transform:translateX(-50%) scale(.96)}to{opacity:1;transform:translateX(-50%) scale(1)}}
+@keyframes ltMemoryPan{from{transform:scale(1.02)}to{transform:scale(1.12) translate(-2%,1%)}}
+@keyframes ltMemoryAct{0%,100%{transform:translateY(0)}50%{transform:translateY(-3px)}}
+@media(max-width:700px){body.lt-cinema #app{grid-template-rows:auto minmax(320px,48vh) auto auto}#ltMemoryRail[data-side="0"]{--memory-x:24%}#ltMemoryRail[data-side="2"]{--memory-x:76%}}
+@media(prefers-reduced-motion:reduce){.lt-memory-tile,.lt-memory-image,.lt-memory-mara{animation:none}}
 </style></head>
 <body>
   <div id="app">
@@ -247,6 +267,7 @@ body.lt-cinema .lt-distant{opacity:.85;filter:brightness(.85);animation:ltPass l
   <script src="assets/js/app.js"></script>
   <script src="assets/js/ambient.js"></script>
   <script src="assets/js/audio.js"></script>
+<script src="assets/js/memories.js"></script>
 <script>
 (()=>{
 const $=id=>document.getElementById(id);
@@ -286,7 +307,7 @@ function setTrack(){
 }
 new ResizeObserver(setTrack).observe(sceneEl);setTrack();
 function stopDrama(){clearTimeout(timer);if(playing)stopVoice();playing=false;$('ltPlay').textContent='Play mini-drama';video.pause();video.hidden=true;}
-function stopVoice(){voiceRun++;narrating=false;if(voiceAudio){voiceAudio.pause();voiceAudio=null;}if('speechSynthesis' in window)speechSynthesis.cancel();$('ltNarrate').textContent='Listen to chapter';}
+function stopVoice(){window.LTMemory?.reset();voiceRun++;narrating=false;if(voiceAudio){voiceAudio.pause();voiceAudio=null;}if('speechSynthesis' in window)speechSynthesis.cancel();$('ltNarrate').textContent='Listen to chapter';}
 function renderShot(){const s=shots[current][shot];clearTimeout(radioEventTimer);clearTimeout(worldReturnTimer);clearTimeout(showEvent.t);eventBanner.classList.add('hidden');
 applyWorldArt(s[0]);applyBackgroundSceneClass(s[0]==='mountain'?'bg-night':s[0]==='station'?'bg-sunset':'bg-daytime');setWeather(s[0]==='swamp'?'Rain':'Clear');
 const art=s[1],routine=routines.find(r=>r.art===art);if(routine){applyRoutine(routine);}else{girl.className='girl standing';setCharacterArt(art);girlProp.textContent='';applyTrainCar('living');}
@@ -314,8 +335,8 @@ async function startNarration(){
  try{
  const player=new Audio('assets/narration/chapter-'+String(current+1).padStart(2,'0')+'.mp3');voiceAudio=player;player.preload='metadata';
  $('ltSceneStatus').textContent='Loading Mara’s recorded narration…';
- player.ontimeupdate=()=>{if(token!==voiceRun||!playing||!Number.isFinite(player.duration))return;const target=Math.min(shots[current].length-1,Math.floor(player.currentTime/player.duration*shots[current].length));if(target!==shot){shot=target;renderShot();}};
- player.onended=()=>{if(token!==voiceRun)return;narrating=false;$('ltNarrate').textContent='Listen to chapter';if(playing)stopDrama();$('ltSceneStatus').textContent='Chapter complete • Continue to the next chapter when ready.';};
+ player.ontimeupdate=()=>{if(token!==voiceRun)return;window.LTMemory?.sync(current,player.currentTime,player.duration);if(!playing||!Number.isFinite(player.duration))return;const target=Math.min(shots[current].length-1,Math.floor(player.currentTime/player.duration*shots[current].length));if(target!==shot){shot=target;renderShot();}};
+ player.onended=()=>{if(token!==voiceRun)return;window.LTMemory?.reset();narrating=false;$('ltNarrate').textContent='Listen to chapter';if(playing)stopDrama();$('ltSceneStatus').textContent='Chapter complete • Continue to the next chapter when ready.';};
  await player.play();if(token!==voiceRun)return; $('ltSceneStatus').textContent='Playing Mara’s Kokoro Heart narration';
  }catch(e){if(token!==voiceRun)return;stopVoice();stopDrama();$('ltSceneStatus').textContent='Recorded narration is not available yet. No robotic fallback will play.';}
 }
