@@ -1,0 +1,37 @@
+name: Generate Mara narration
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - '.github/workflows/narration.yml'
+      - 'scripts/generate_narration.py'
+permissions:
+  contents: write
+concurrency:
+  group: mara-narration
+  cancel-in-progress: false
+jobs:
+  narration:
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - run: sudo apt-get update && sudo apt-get install -y espeak-ng ffmpeg
+      - run: pip install torch --index-url https://download.pytorch.org/whl/cpu && pip install 'kokoro==0.9.4' soundfile numpy
+      - run: python scripts/generate_narration.py
+        env:
+          OMP_NUM_THREADS: '2'
+          MKL_NUM_THREADS: '2'
+      - name: Publish audio only
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add assets/narration/*.mp3
+          if git diff --cached --quiet; then exit 0; fi
+          git commit -m "Publish compressed Kokoro Heart chapter narration"
+          git pull --rebase origin main
+          git push origin HEAD:main
