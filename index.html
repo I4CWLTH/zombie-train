@@ -99,7 +99,18 @@ body.lt-cinema .bottom-hud{display:none}body:not(.lt-cinema) #ltStory,body:not(.
 .scene.art-mode .living-windows,.scene.art-mode .workshop-windows{translate:0 calc(1.4% - 1px)}
 .scene.art-mode .girl:not(.coaling){margin-top:0;translate:0 calc(min(1390px,96vw,180cqh) * 941 / 1672 * .014 - 1px)}
 </style>
-</head>
+<style>
+body.lt-cinema #girlArt{transform-origin:50% 85%;animation:ltAct 3.8s ease-in-out infinite}
+body.lt-cinema .girl.coaling #girlArt,body.lt-cinema .girl.repairing #girlArt{animation:ltWork 1.8s ease-in-out infinite}
+body.lt-cinema .girl.sleeping #girlArt{animation:ltAct 5s ease-in-out infinite}
+@keyframes ltAct{0%,100%{transform:translateY(0) rotate(-.6deg)}50%{transform:translateY(-2px) rotate(.6deg)}}
+@keyframes ltWork{0%,100%{transform:translateY(0) rotate(-2deg)}50%{transform:translateY(-4px) rotate(2deg)}}
+body.lt-cinema .lt-outside{position:absolute;z-index:11;bottom:15%;left:18%;height:28%;width:14%;object-fit:contain;object-position:bottom;animation:ltAct 3s ease-in-out infinite;filter:drop-shadow(0 5px 5px #0008)}
+body.lt-cinema .lt-outside[hidden]{display:none}
+body.lt-cinema .lt-distant{opacity:.85;filter:brightness(.85);animation:ltPass linear forwards!important}
+@keyframes ltPass{from{transform:translateX(0) rotate(-2deg)}to{transform:translateX(-140vw) rotate(2deg)}}
+@media(prefers-reduced-motion:reduce){body.lt-cinema #girlArt,body.lt-cinema .lt-outside{animation:none!important}}
+</style></head>
 <body>
   <div id="app">
     <header class="hud top-hud">
@@ -259,7 +270,7 @@ const shots=[
 [['mountain','radio',2.5,'Repeat your name','A voice answers Mara’s call.'],['city','reading',2.4,'Caleb’s dinosaur','She keeps the little dinosaur beside her.'],['city','window',1,'The sunrise','For the first time, she is moving toward something.']]
 ];
 const artifacts={journal:'Thomas’s maintenance notes are full of warnings. Underneath them, Mara has written: Still moving. Still alive.',radio:'Emergency channel seven • Static. Marcus: water-treatment building. Northern station: survivor list. The chapter timeline reveals these clues in order.',supplies:'Coal, canned food, drinking water, tools, rail manual, blankets and Caleb’s small dinosaur.'};
-let current=0,shot=0,timer=null,playing=false,voiceRun=0,narrating=false,cinema=false;
+let current=0,shot=0,timer=null,playing=false,voiceRun=0,narrating=false,cinema=false,voiceAudio=null,kokoroPromise=null; const outside=document.createElement('img');outside.className='lt-outside';outside.alt='Mara outside the train';outside.hidden=true;sceneEl.append(outside);
 try{current=Math.max(0,Math.min(story.length-1,Number(localStorage.getItem('lastTrainChapter'))||0));}catch(e){}
 function setTrack(){
  const t=document.querySelector('.train'), bed=sceneEl.querySelector('.tracks'); if(!t||!bed)return;
@@ -274,28 +285,48 @@ function setTrack(){
  sceneEl.style.setProperty('--rail-art-time',(tileWidth/circumference*1.55)+'s');
 }
 new ResizeObserver(setTrack).observe(sceneEl);setTrack();
-function stopDrama(){clearTimeout(timer);playing=false;$('ltPlay').textContent='Play mini-drama';video.pause();video.hidden=true;}
-function stopVoice(){voiceRun++;narrating=false;if('speechSynthesis' in window)speechSynthesis.cancel();$('ltNarrate').textContent='Listen to chapter';}
+function stopDrama(){clearTimeout(timer);if(playing)stopVoice();playing=false;$('ltPlay').textContent='Play mini-drama';video.pause();video.hidden=true;}
+function stopVoice(){voiceRun++;narrating=false;if(voiceAudio){voiceAudio.pause();voiceAudio=null;}if('speechSynthesis' in window)speechSynthesis.cancel();$('ltNarrate').textContent='Listen to chapter';}
 function renderShot(){const s=shots[current][shot];clearTimeout(radioEventTimer);clearTimeout(worldReturnTimer);clearTimeout(showEvent.t);eventBanner.classList.add('hidden');
 applyWorldArt(s[0]);applyBackgroundSceneClass(s[0]==='mountain'?'bg-night':s[0]==='station'?'bg-sunset':'bg-daytime');setWeather(s[0]==='swamp'?'Rain':'Clear');
 const art=s[1],routine=routines.find(r=>r.art===art);if(routine){applyRoutine(routine);}else{girl.className='girl standing';setCharacterArt(art);girlProp.textContent='';applyTrainCar('living');}
 sceneEl.classList.toggle('lt-stopped',!!s[5]);sceneEl.style.setProperty('--camera-origin',art==='radio'||art==='repairing'?'50% 64%':art==='coal'?'76% 65%':'28% 65%');sceneEl.style.transform='scale('+s[2]+')';
 $('ltShotTitle').textContent=s[3];$('ltShotText').textContent=s[4];$('ltSceneStatus').textContent='Scene '+(shot+1)+' of '+shots[current].length+' • '+s[3];
-if(current===0&&shot===2)spawnZombie(5,.8);
+outside.hidden=true;girl.style.visibility='';
+const exterior=(current===6&&shot===1)||(current===10&&shot===1)||(current===11&&shot===1)||(current===13&&shot===1);
+if(exterior){outside.src=girlArt.src;outside.hidden=false;girl.style.visibility='hidden';sceneEl.style.setProperty('--camera-origin','20% 75%');sceneEl.style.transform='scale(1.45)';}
+zombieField.querySelectorAll('.lt-distant').forEach(z=>z.remove());
+if(shot===0||shot===2){const count=shot===0?1:2;for(let i=0;i<count;i++){const z=document.createElement('div');z.className='zombie back lt-distant';z.style.left=(98+i*17)+'%';z.style.bottom=(19+i*3)+'%';z.style.scale='.65';z.style.animationDuration=(12+i*3)+'s';const img=document.createElement('img');img.className='zombie-art';img.src='assets/images/zombies/'+zombieArt[i%zombieArt.length]+'.png';img.alt='';z.append(img);zombieField.append(z);setTimeout(()=>z.remove(),17000);}}
 const clip=window.LAST_TRAIN_CLIPS?.[current+1]?.[shot+1];
 video.pause();video.hidden=true;
 if(playing&&clip){video.src=clip;video.hidden=false;video.play().catch(()=>{video.hidden=true;});}
 }
 function advance(){if(shot+1<shots[current].length){shot++;renderShot();return true;}stopDrama();$('ltSceneStatus').textContent='Chapter complete • Continue to the next chapter when ready.';return false;}
-function schedule(){clearTimeout(timer);if(playing)timer=setTimeout(()=>{if(advance())schedule();},10000);}
+function schedule(){clearTimeout(timer);if(playing&&!narrating)timer=setTimeout(()=>{if(advance())schedule();},14000);}
 function showChapter(n){stopDrama();stopVoice();current=Math.max(0,Math.min(story.length-1,n));shot=0;try{localStorage.setItem('lastTrainChapter',current);}catch(e){}$('ltTitle').textContent=story[current].title;$('ltProgress').textContent='Chapter '+(current+1)+' of '+story.length;$('ltText').textContent=story[current].text;$('ltText').scrollTop=0;$('ltArtifact').hidden=true;$('ltPrevChapter').disabled=current===0;$('ltNextChapter').disabled=current===story.length-1;Array.from(chapters.children).forEach((b,i)=>b.setAttribute('aria-current',String(i===current)));if(cinema)renderShot();}
 story.forEach((c,i)=>{const b=document.createElement('button');b.textContent=c.title;b.addEventListener('click',()=>showChapter(i));chapters.appendChild(b);});
 $('ltPrevChapter').onclick=()=>showChapter(current-1);$('ltNextChapter').onclick=()=>showChapter(current+1);
 $('ltNext').onclick=()=>{if(advance()&&playing)schedule();};
-$('ltPlay').onclick=()=>{if(playing){stopDrama();return;}playing=true;$('ltPlay').textContent='Pause mini-drama';shot=0;renderShot();schedule();};
-$('ltNarrate').onclick=()=>{if(narrating){stopVoice();return;}if(!('speechSynthesis'in window)){$('ltSceneStatus').textContent='Narration unavailable in this browser.';return;}narrating=true;$('ltNarrate').textContent='Stop narration';const token=++voiceRun;const parts=story[current].text.match(/[^.!?]+[.!?]+|[^.!?]+$/g)||[story[current].text];let i=0;function speak(){if(token!==voiceRun)return;if(i>=parts.length){narrating=false;$('ltNarrate').textContent='Listen to chapter';return;}const u=new SpeechSynthesisUtterance(parts[i++].trim());u.rate=.91;u.lang='en-US';const voices=speechSynthesis.getVoices();u.voice=voices.find(v=>/Aria|Jenny|Samantha|Zira|Ava/.test(v.name)&&/^en/.test(v.lang))||voices.find(v=>/^en/.test(v.lang))||null;u.onend=speak;u.onerror=()=>{if(token===voiceRun){narrating=false;$('ltNarrate').textContent='Listen to chapter';}};speechSynthesis.speak(u);}speak();};
+$('ltPlay').onclick=()=>{if(playing){stopDrama();return;}playing=true;$('ltPlay').textContent='Pause mini-drama';shot=0;renderShot();startNarration();};
+async function startNarration(){
+ if(narrating)stopVoice();
+ narrating=true;$('ltNarrate').textContent='Stop narration';const token=++voiceRun;
+ const parts=story[current].text.match(/[^.!?]+[.!?]+|[^.!?]+$/g)||[story[current].text];
+ function sync(i){if(playing){const target=Math.min(shots[current].length-1,Math.floor(i*shots[current].length/parts.length));if(target!==shot){shot=target;renderShot();}}}
+ function finish(){if(token!==voiceRun)return;narrating=false;$('ltNarrate').textContent='Listen to chapter';if(playing){stopDrama();$('ltSceneStatus').textContent='Chapter complete • Continue to the next chapter when ready.';}}
+ function browserVoice(i){if(token!==voiceRun)return;if(i>=parts.length){finish();return;}if(!('speechSynthesis' in window)){finish();return;}sync(i);const u=new SpeechSynthesisUtterance(parts[i].trim());u.rate=.91;u.lang='en-US';const voices=speechSynthesis.getVoices();u.voice=voices.find(v=>/Aria|Jenny|Samantha|Zira|Ava/.test(v.name)&&/^en/.test(v.lang))||voices.find(v=>/^en/.test(v.lang))||null;u.onend=()=>browserVoice(i+1);u.onerror=finish;speechSynthesis.speak(u);}
+ let i=0;
+ try{
+ $('ltSceneStatus').textContent='Loading Kokoro Heart narration (first use downloads the model)…';
+ if(!kokoroPromise)kokoroPromise=import('https://cdn.jsdelivr.net/npm/kokoro-js@1.2.1/+esm').then(m=>m.KokoroTTS.from_pretrained('onnx-community/Kokoro-82M-v1.0-ONNX',{dtype:'q8',device:'wasm'})).catch(e=>{kokoroPromise=null;throw e;});
+ const tts=await kokoroPromise;if(token!==voiceRun)return;
+ for(;i<parts.length;i++){if(token!==voiceRun)return;sync(i);const audio=await tts.generate(parts[i].trim(),{voice:'af_heart',speed:.95});if(token!==voiceRun)return;const url=URL.createObjectURL(audio.toBlob());const player=new Audio(url);voiceAudio=player;try{await new Promise((resolve,reject)=>{player.onended=resolve;player.onerror=reject;player.play().catch(reject);});}finally{URL.revokeObjectURL(url);} }
+ finish();
+ }catch(e){if(token===voiceRun){$('ltSceneStatus').textContent='Kokoro unavailable • using browser narration';browserVoice(i);}}
+}
+$('ltNarrate').onclick=()=>{if(narrating){stopVoice();if(playing)stopDrama();return;}startNarration();};
 document.querySelectorAll('[data-lt-artifact]').forEach(b=>b.onclick=()=>{const el=$('ltArtifact');el.textContent=artifacts[b.dataset.ltArtifact];el.hidden=false;});
-function toggle(on){cinema=on;document.body.classList.toggle('lt-cinema',on);$('ltMode').textContent=on?'Explore live train':'Read / watch story';if(on){const oldPause=$('storyPauseBtn');if(!oldPause.disabled&&oldPause.textContent==='Pause Story')oldPause.click();paused=true;sceneEl.classList.remove('paused');if(!artMode)visualBtn.click();clearTimeout(radioEventTimer);clearTimeout(worldReturnTimer);showChapter(current);}else{stopDrama();stopVoice();sceneEl.style.transform='';sceneEl.classList.remove('lt-stopped','paused');paused=false;pauseBtn.textContent='Pause';setWeather('Clear');updateRoutine(true);changeBackgroundScene(backgroundSceneIndex,true);}requestAnimationFrame(setTrack);}
+function toggle(on){cinema=on;document.body.classList.toggle('lt-cinema',on);$('ltMode').textContent=on?'Explore live train':'Read / watch story';if(on){const oldPause=$('storyPauseBtn');if(!oldPause.disabled&&oldPause.textContent==='Pause Story')oldPause.click();paused=true;sceneEl.classList.remove('paused');if(!artMode)visualBtn.click();clearTimeout(radioEventTimer);clearTimeout(worldReturnTimer);showChapter(current);}else{stopDrama();stopVoice();outside.hidden=true;girl.style.visibility='';sceneEl.style.transform='';sceneEl.classList.remove('lt-stopped','paused');paused=false;pauseBtn.textContent='Pause';setWeather('Clear');updateRoutine(true);changeBackgroundScene(backgroundSceneIndex,true);}requestAnimationFrame(setTrack);}
 $('ltMode').onclick=()=>toggle(!cinema);toggle(true);
 })();</script>
 <script>
