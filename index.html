@@ -43,6 +43,26 @@ body.lt-cinema .bottom-hud{display:none}body:not(.lt-cinema) #ltStory,body:not(.
 #ltArtifact{border:1px solid #594735;background:#171410;padding:15px;line-height:1.5;margin:12px 0}#ltArtifact[hidden],#ltVideo[hidden]{display:none!important}
 @media(max-width:700px){#ltStory{grid-template-columns:1fr;gap:14px}#ltChapters{flex-direction:row;max-height:none;overflow-x:auto}#ltChapters button{min-width:145px}body.lt-cinema #app{grid-template-rows:auto minmax(320px,48vh) auto}#ltCaption span{font-size:12px}}
 @media(prefers-reduced-motion:reduce){#ltViewport>.scene{transition:none!important;transform:none!important}.scene.art-mode .tracks::before{animation:none!important}}
+
+/* V7.1: original illustrated rail bed; keep V7 wheel alignment unchanged. */
+.scene.art-mode .tracks{background:#39342a}
+.scene.art-mode .tracks::before{
+ background-image:url('assets/images/backgrounds/city-day.png');
+ background-repeat:repeat-x;
+ background-size:var(--rail-art-width,1200px) var(--rail-art-height,400px);
+ background-position:0 bottom;
+ animation:ltIllustratedRail var(--rail-art-time,8s) linear infinite;
+}
+.scene.art-mode .track{visibility:hidden}
+.scene.art-mode .tracks::after{box-shadow:inset 0 1px 3px #201b1680,inset 0 -7px 15px #0003}
+.scene.art-mode.bg-night .tracks{filter:brightness(.72) saturate(.85)}
+.scene.art-mode.bg-sunset .tracks{filter:brightness(.92) sepia(.10)}
+.scene.art-mode.bg-sunrise .tracks{filter:brightness(.98) sepia(.18)}
+.scene.art-mode.speed-2 .tracks::before{animation-duration:calc(var(--rail-art-time,8s) / 2)}
+.scene.art-mode.speed-4 .tracks::before{animation-duration:calc(var(--rail-art-time,8s) / 4)}
+@keyframes ltIllustratedRail{to{background-position:calc(-1 * var(--rail-art-width,1200px)) bottom}}
+@media(prefers-reduced-motion:reduce){.scene.art-mode .tracks::before{animation:none!important}}
+
 </style>
 </head>
 <body>
@@ -206,7 +226,18 @@ const shots=[
 const artifacts={journal:'Thomas’s maintenance notes are full of warnings. Underneath them, Mara has written: Still moving. Still alive.',radio:'Emergency channel seven • Static. Marcus: water-treatment building. Northern station: survivor list. The chapter timeline reveals these clues in order.',supplies:'Coal, canned food, drinking water, tools, rail manual, blankets and Caleb’s small dinosaur.'};
 let current=0,shot=0,timer=null,playing=false,voiceRun=0,narrating=false,cinema=false;
 try{current=Math.max(0,Math.min(story.length-1,Number(localStorage.getItem('lastTrainChapter'))||0));}catch(e){}
-function setTrack(){const t=document.querySelector('.train'), wheel=document.querySelector('.wheels i'); if(!t||!wheel)return; const w=t.offsetWidth; sceneEl.style.setProperty('--rail-tile',Math.max(28,Math.PI*w*.063)+'px');}
+function setTrack(){
+ const t=document.querySelector('.train'), bed=sceneEl.querySelector('.tracks'); if(!t||!bed)return;
+ const circumference=Math.max(28,Math.PI*t.offsetWidth*.063);
+ const height=bed.offsetHeight||sceneEl.clientHeight*.17;
+ // The original artwork's far rail is 127 pixels from the bottom in a
+ // 2048x682 reference view. Crop 166px to retain the V7 contact line at 23.5%.
+ const artScale=height/166;
+ const tileWidth=2048*artScale;
+ sceneEl.style.setProperty('--rail-art-width',tileWidth+'px');
+ sceneEl.style.setProperty('--rail-art-height',682*artScale+'px');
+ sceneEl.style.setProperty('--rail-art-time',(tileWidth/circumference*1.55)+'s');
+}
 new ResizeObserver(setTrack).observe(sceneEl);setTrack();
 function stopDrama(){clearTimeout(timer);playing=false;$('ltPlay').textContent='Play mini-drama';video.pause();video.hidden=true;}
 function stopVoice(){voiceRun++;narrating=false;if('speechSynthesis' in window)speechSynthesis.cancel();$('ltNarrate').textContent='Listen to chapter';}
