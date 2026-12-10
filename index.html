@@ -9,7 +9,7 @@
 /* V7: grounded rail geometry and cinematic novel mode */
 #ltViewport{position:relative;overflow:hidden;min-height:320px;isolation:isolate;background:#101012}
 #ltViewport>.scene{height:100%;width:100%;position:absolute;inset:0;transform-origin:var(--camera-origin,50% 65%);transition:transform 2.6s cubic-bezier(.2,.7,.25,1),transform-origin 2.6s ease}
-.scene.art-mode .train,.scene.art-mode.bg-night .train{animation:none!important;transform:translateX(-50%)!important;bottom:calc(13% - min(1390px,96vw,180cqh)*.112 - clamp(18px,4.3cqh,42px))!important}
+.scene.art-mode .train,.scene.art-mode.bg-night .train{animation:none!important;transform:translateX(-50%)!important;bottom:calc(13% - min(1390px,96vw,180cqh)*.112 - clamp(21px,4.9cqh,48px))!important}
 .scene.art-mode .tracks{opacity:1!important;z-index:5;top:83%;bottom:0;height:auto;border:0;background:linear-gradient(180deg,#655d50 0%,#34312c 22%,#262421 100%);overflow:hidden;pointer-events:none}
 .scene.art-mode .tracks::before{content:"";position:absolute;inset:0;background:repeating-linear-gradient(105deg,transparent 0 62px,#181716 64px 72px,#65584a 73px 87px,#40352a 88px 99px,transparent 100px 112px);background-size:var(--rail-tile,112px) 100%;animation:ltSleepers var(--rail-time,1.55s) linear infinite}
 .scene.art-mode .tracks::after{content:"";position:absolute;inset:0;box-shadow:inset 0 3px 8px #1118,inset 0 -12px 20px #0008;pointer-events:none}
