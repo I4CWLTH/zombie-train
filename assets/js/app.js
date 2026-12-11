@@ -45,6 +45,7 @@ let backgroundSceneIndex = 0;
 let backgroundSceneRemainingMs = 0;
 let backgroundSceneDurationMs = 0;
 let backgroundSceneTransitioning = false;
+let backgroundSceneGeneration = 0;
 
 const characterArt = {
   standing: 'assets/images/character/standing.png',
@@ -155,6 +156,7 @@ function updateBackgroundStatus() {
 async function changeBackgroundScene(nextIndex, initial = false) {
   if (backgroundSceneTransitioning) return;
   backgroundSceneTransitioning = true;
+  const generation=++backgroundSceneGeneration;
 
   const next = backgroundSceneCycle[nextIndex];
   const apply = () => {
@@ -172,8 +174,10 @@ async function changeBackgroundScene(nextIndex, initial = false) {
     scene.classList.add('background-cycle-transition');
     sceneFade.classList.add('active');
     await sleep(BACKGROUND_SCENE_TRANSITION_MS * 0.45);
+    if(generation!==backgroundSceneGeneration||document.body.classList.contains('lt-cinema'))return;
     apply();
     await sleep(BACKGROUND_SCENE_TRANSITION_MS * 0.55);
+    if(generation!==backgroundSceneGeneration||document.body.classList.contains('lt-cinema'))return;
     scene.classList.remove('background-cycle-transition');
     sceneFade.classList.remove('active');
   }
@@ -203,8 +207,10 @@ async function smoothSceneTransition(callback, duration = 2600) {
   scene.classList.add('scene-transition');
   sceneFade.classList.add('active');
   await sleep(duration * 0.35);
+  if(document.body.classList.contains('lt-cinema'))return;
   callback();
   await sleep(duration * 0.65);
+  if(document.body.classList.contains('lt-cinema'))return;
   scene.classList.remove('scene-transition');
   sceneFade.classList.remove('active');
 }
@@ -253,6 +259,7 @@ function applyRoutine(routine) {
 }
 
 function updateRoutine(force = false) {
+  if(liveJourney.active&&!document.body.classList.contains('lt-cinema')){if(force)chooseLiveMoment();return;}
   const routine = routines.find(r => simMinutes >= r.start && simMinutes < r.end) || routines[0];
   if (force || routine.name !== activeRoutineName) {
     applyRoutine(routine);
@@ -263,7 +270,7 @@ function updateNeeds() {
   const asleep = activeRoutineName.includes('Sleeping');
   energy += asleep ? 0.22 * speed : -0.03 * speed;
   food -= 0.018 * speed;
-  if (activeRoutineName === 'Dinner' || activeRoutineName === 'Morning coffee') {
+  if (activeRoutineName === 'Dinner' || activeRoutineName === 'Morning coffee' || girl.classList.contains('cooking')) {
     food += 0.085 * speed;
   }
   energy = Math.max(0, Math.min(100, energy));
@@ -338,11 +345,13 @@ function queueWorldReturn(delayMs, world = 'city', weatherAfter = 'Clear') {
 }
 
 function triggerEvent(forceType = null) {
+  if(document.body.classList.contains('lt-cinema'))return;
   const e = forceType
     ? events.find(evt => evt.type === forceType) || events[0]
     : events[Math.floor(Math.random() * events.length)];
 
   showEvent(e.text);
+  if(liveJourney.active)recordLiveMoment(e.text);
 
   switch (e.type) {
     case 'zombies':
@@ -368,7 +377,8 @@ function triggerEvent(forceType = null) {
       setCharacterArt('radio');
       activityLabel.textContent = 'Listening to a radio transmission';
       girlProp.textContent = '📻';
-      radioEventTimer = setTimeout(() => updateRoutine(true), 18000 / speed);
+      if(liveJourney.active){liveJourney.remaining=Math.max(liveJourney.remaining,30000);window.ZOMBIE_TRAIN_AMBIENT?.requestRadio();}
+      else radioEventTimer = setTimeout(() => updateRoutine(true), 18000 / speed);
       break;
     case 'impact':
       scene.animate(
@@ -418,6 +428,49 @@ carBtn.addEventListener('click', () => {
   setTrainCar(next, true);
 });
 
+// The live journey is independent of the novel's authored chapter shots.
+const liveJourney={active:false,remaining:0,last:null,history:[],count:0};
+const liveMoments=[
+ ['Morning coffee','cooking','eating','living','☕','Mara wraps her hands around a warm mug and watches the morning light.',6,11],
+ ['Checking supplies','standing','standing','living','','She counts the tins and water bottles, making a plan for the day.',6,19],
+ ['Reading a few pages','reading','reading','living','▰','She turns another page. The steady rhythm of the rails is almost comforting.',6,23],
+ ['Watching the landscape','windowing','window','living','','For a while, she simply watches the world drift past the window.',5,24],
+ ['Walking through the cars','walking','walking','living','','Mara stretches her legs and checks the passage between the cars.',6,22],
+ ['Checking the boiler','repairing','repairing','engine','🔧','She checks the engine gauges and listens for anything unusual.',6,22],
+ ['Feeding the fire','coaling','coal','engine','⚒','She adds a little coal to keep the train moving.',6,22],
+ ['Working on the generator','repairing','repairing','workshop','🔧','A small repair keeps the lights and radio working.',7,22],
+ ['Sorting the tools','standing','standing','workshop','','She puts the tools back in their places before the next repair.',7,21],
+ ['Lunch break','cooking','eating','living','◒','She opens a tin of food and takes a moment to rest.',11,15],
+ ['Listening to the radio','radioing','radio','workshop','📻','Mara listens for another voice somewhere beyond the tracks.',0,24],
+ ['Checking the route','reading','reading','living','▰','She studies the old rail map, wondering what lies beyond the next station.',6,23],
+ ['Evening meal','cooking','eating','living','◒','The light is fading. She makes herself something simple to eat.',16,23],
+ ['Reading by lamplight','reading','reading','living','▰','A familiar book and the warm lamp make the night feel less lonely.',17,24],
+ ['Watching the night','windowing','window','living','','The dark world slips past while Mara keeps a quiet watch.',0,6],
+ ['Sleeping for a while','sleeping','sleeping','living','','Safe for the moment, Mara rests as the train rolls on.',0,7],
+ ['Settling in for the night','sleeping','sleeping','living','','She settles into her bunk with the gentle sound of the wheels beneath her.',21,24]
+];
+function recordLiveMoment(message){
+ if(!liveJourney.active||document.body.classList.contains('lt-cinema'))return;
+ const stamp='Day '+day+' · '+pad(Math.floor(simMinutes/60)%24)+':'+pad(simMinutes%60);
+ document.getElementById('liveThought').textContent=message;
+ liveJourney.history.unshift({stamp,message});liveJourney.history=liveJourney.history.slice(0,3);
+ const log=document.getElementById('liveLog');log.replaceChildren(...liveJourney.history.map(entry=>{const row=document.createElement('div');row.className='live-log-row';const time=document.createElement('time');time.textContent=entry.stamp;const message=document.createElement('span');message.textContent=entry.message;row.append(time,message);return row;}));
+}
+function chooseLiveMoment(forceName=null){
+ if(!liveJourney.active||document.body.classList.contains('lt-cinema'))return;
+ const hour=simMinutes/60;let choices=liveMoments.filter(x=>x[0]!==liveJourney.last&&hour>=x[6]&&hour<x[7]);
+ if(!choices.length)choices=liveMoments.filter(x=>x[0]!==liveJourney.last);
+ let chosen=forceName?liveMoments.find(x=>x[0]===forceName):null;
+ if(!chosen&&liveJourney.count%5===4&&hour>=6&&hour<22)chosen=liveMoments[10];
+ if(!chosen)chosen=choices[Math.floor(Math.random()*choices.length)];
+ const [name,cls,art,car,prop,thought]=chosen;
+ liveJourney.count++;liveJourney.last=name;liveJourney.remaining=(name.includes('Sleeping')||cls==='sleeping'?60000:26000)+Math.random()*22000;
+ manualCarLockUntil=0;applyRoutine({name,cls,art,car,prop});recordLiveMoment(thought);
+ if(cls==='radioing')window.ZOMBIE_TRAIN_AMBIENT?.requestRadio();
+}
+function resetLiveJourney(){liveJourney.active=false;liveJourney.remaining=0;backgroundSceneGeneration++;backgroundSceneTransitioning=false;scene.classList.remove('background-cycle-transition','scene-transition');sceneFade.classList.remove('active');clearTimeout(showEvent.t);eventBanner.classList.add('hidden');}
+function startLiveJourney(){liveJourney.active=true;liveJourney.count=0;chooseLiveMoment(simMinutes>=360&&simMinutes<660?'Morning coffee':null);}
+document.getElementById('liveRadioBtn').addEventListener('click',()=>{if(!liveJourney.active||paused)return;chooseLiveMoment('Listening to the radio');});
 setInterval(() => {
   if (paused) return;
 
@@ -428,7 +481,7 @@ setInterval(() => {
   }
 
   updateClock();
-  updateRoutine();
+  if(liveJourney.active){liveJourney.remaining-=1500;if(liveJourney.remaining<=0)chooseLiveMoment();}else updateRoutine();
   updateNeeds();
 
   backgroundSceneRemainingMs -= 1500;
@@ -439,7 +492,7 @@ setInterval(() => {
   }
 
   if (Math.random() < 0.075 * speed) spawnZombie(1 + Math.floor(Math.random() * 2), 0.55);
-  if (Math.random() < 0.0016 * speed) triggerEvent();
+  if (Math.random() < (liveJourney.active?.0035:.0016) * speed) triggerEvent();
 }, 1500);
 
 updateClock();
@@ -449,4 +502,4 @@ updateRoutine(true);
 setWeather('Clear');
 setSpeed(1);
 changeBackgroundScene(0, true);
-setTimeout(() => showEvent('The steam train keeps moving. Outside, the world is gone.'), 1200);
+setTimeout(() => {if(!document.body.classList.contains('lt-cinema'))showEvent('The steam train keeps moving. Outside, the world is gone.');}, 1200);

@@ -6,7 +6,8 @@
   const status = document.getElementById('ambientStatus');
   const girl = document.getElementById('girl');
   let ctx, musicBus, soundsBus, musicSource, loadingMusic, loadingSounds;
-  let musicOn = false, soundsOn = false, disposed = false;
+  let musicOn = false, soundsOn = false, disposed = false, liveMode = false;
+  const volumeControl=document.getElementById('audioVolume');let masterBus;
   let musicVersion = 0, soundsVersion = 0;
   let radioTimer, effectTimer, voice = null, lastLine = -1;
   let activity = '', radioGeneration = 0;
@@ -19,7 +20,7 @@
     ctx = new AC({sampleRate: 24000});
     musicBus = ctx.createGain(); soundsBus = ctx.createGain();
     musicBus.gain.value = soundsBus.gain.value = 0;
-    musicBus.connect(ctx.destination); soundsBus.connect(ctx.destination);
+    masterBus=ctx.createGain();masterBus.gain.value=Number(volumeControl.value)/100;musicBus.connect(masterBus);soundsBus.connect(masterBus);masterBus.connect(ctx.destination);
   }
   function fade(param, value, seconds = 2) {
     const now = ctx.currentTime;
@@ -83,7 +84,7 @@
     musicButton.setAttribute('aria-pressed', String(musicOn));
     soundsButton.setAttribute('aria-pressed', String(soundsOn));
   }
-  async function soundtrack() {
+  async function oldSoundtrack() {
     // Bake equal-power overlaps into a circular buffer. The audio clock loops this
     // indefinitely, including 4 -> 1, without relying on throttled browser timers.
     const tracks = await Promise.all([1,2,3,4].map(i => load(`melody-${i}.mp3`)));
@@ -107,18 +108,45 @@
     });
     return mix;
   }
+  // Original quiet instrumental: gentle felt-piano tones and warm pads.
+  // Render once to a seamless circular buffer; no network or music licensing dependency.
+  async function soundtrack(){
+    const sampleRate=ctx.sampleRate,bar=4*60/64,duration=bar*24,total=Math.round(duration*sampleRate);
+    const mix=ctx.createBuffer(2,total,sampleRate);
+    const channels=[mix.getChannelData(0),mix.getChannelData(1)];
+    const chords=[[48,55,59,64],[45,52,55,60],[41,48,52,57],[43,50,55,62],[48,55,60,64],[40,47,55,59],[41,48,57,60],[43,50,57,62]];
+    const hz=n=>440*Math.pow(2,(n-69)/12);
+    function tone(note,start,length,level,pan,pad=false){
+      const f=hz(note),n=Math.ceil(length*sampleRate),offset=Math.round(start*sampleRate);
+      const left=Math.sqrt((1-pan)/2),right=Math.sqrt((1+pan)/2);
+      for(let i=0;i<n;i++){const t=i/sampleRate,phase=2*Math.PI*f*t;
+        const env=pad?Math.min(1,t/1.4,Math.max(0,(length-t)/1.8)):Math.min(1,t/.028)*Math.exp(-t/1.15)*Math.min(1,Math.max(0,(length-t)/.55));
+        const wave=pad?(Math.sin(phase)+.12*Math.sin(phase*2+.2)+.18*Math.sin(phase*1.003))*.7:(Math.sin(phase)+.22*Math.sin(phase*2.002)*Math.exp(-t/1.4)+.065*Math.sin(phase*3.01)*Math.exp(-t/.4))*.72;
+        const at=(offset+i+total)%total,v=env*wave*level;channels[0][at]+=v*left;channels[1][at]+=v*right;
+      }
+    }
+    for(let i=0;i<24;i++){
+      const c=chords[i%chords.length],start=i*bar;
+      tone(c[0],start,bar+1.6,.039,-.2,true);tone(c[1],start+.12,bar+1.5,.025,.28,true);tone(c[2],start+.35,bar+1.4,.021,-.42,true);
+      const pattern=i%3===0?[0,2,3]:i%3===1?[1,3,2]:[0,1,3];
+      pattern.forEach((v,j)=>{const note=c[v]+(v===0?12:v===1?12:12);const t=start+.12+j*bar/3;const pan=j%2===0?-.22:.22;tone(note,t,3.8,.067-j*.007,pan);tone(note,t+.23,3.4,.012,-pan);});
+      if(i%4===2)tone(c[3]+12,start+bar*.78,3.0,.034,.42);
+      if(i%4===3)await new Promise(resolve=>setTimeout(resolve,0));
+    }
+    return mix;
+  }
   async function toggleMusic() {
     const token = ++musicVersion;
     musicOn = !musicOn; buttons();
     if (!musicOn) { if(ctx) { fade(musicBus.gain,0,2.5); stop(musicSource,2.5); musicSource=null; } return; }
     try {
       init(); await ctx.resume();
-      status.textContent = 'Loading four original melodies…';
+      status.textContent = 'Preparing a soft piano and warm ambient soundtrack…';
       loadingMusic ||= soundtrack().catch(e => {loadingMusic=null;throw e;});
       const buffer = await loadingMusic;
       if (!musicOn || token !== musicVersion || disposed) return;
       musicSource = source(buffer,musicBus,1,true); musicSource.s.start();
-      fade(musicBus.gain,.30,3); status.textContent = 'Four melodies • continuous eight-second crossfades';
+      fade(musicBus.gain,liveMode?.42:0,3); status.textContent = 'Quiet instrumental • soft piano and warm pads • continuous loop';
     } catch(e) { if(token===musicVersion) {musicOn=false;buttons();showError(e);} }
   }
   async function ensureSounds() {
@@ -134,11 +162,11 @@
   }
   let buffers = {};
   function applyEnvironment() {
-    if (!ctx || !soundsOn) return;
+    if (!ctx || !soundsOn || !liveMode) return;
     const sleeping = activity === 'sleeping';
     const raining = document.getElementById('weatherLabel').textContent === 'Rain';
     for (const [name,item] of loops) {
-      const level = name==='rain' ? (sleeping ? .23 : raining ? .20 : .015) : name==='wind' ? (sleeping ? .20 : .16) : .16;
+      const level = name==='rain' ? (raining ? .18 : .008) : name==='wind' ? (sleeping ? .10 : .075) : .105;
       fade(item.g.gain,level,4);
     }
   }
@@ -148,11 +176,11 @@
   }
   function queueRadio(min=9,max=22) {
     clearTimeout(radioTimer);
-    if (!soundsOn || activity!=='radioing' || disposed) return;
+    if (!soundsOn || !liveMode || activity!=='radioing' || disposed) return;
     const generation = radioGeneration;
     radioTimer=setTimeout(()=>{
       radioTimer=null;
-      if(generation!==radioGeneration || !soundsOn || activity!=='radioing') return;
+      if(generation!==radioGeneration || !soundsOn || !liveMode || activity!=='radioing') return;
       // Keep narration intelligible and never add to its speech synthesis queue.
       if(window.speechSynthesis?.speaking && !window.speechSynthesis.paused) {queueRadio(7,14);return;}
       playRadio();
@@ -164,28 +192,37 @@
     item.s.start(); fade(item.g.gain,level,.25); return item;
   }
   function playRadio() {
-    if(!soundsOn || activity!=='radioing' || voice) return;
+    if(!soundsOn || !liveMode || activity!=='radioing' || voice) return;
     const choices=[0,1,2,3,4].filter(i=>i!==lastLine && buffers[`radio-${i+1}`]);
     if(!choices.length) {queueRadio(30,50);return;}
     lastLine=choices[Math.floor(Math.random()*choices.length)];
-    shot('radio-static',.10);
+    shot('radio-static',.055);
     const item=source(buffers[`radio-${lastLine+1}`],soundsBus,0);
     const high=ctx.createBiquadFilter(), low=ctx.createBiquadFilter();
     high.type='highpass'; high.frequency.value=340;
     low.type='lowpass'; low.frequency.value=2400;
     item.s.disconnect();item.s.connect(high).connect(low).connect(item.g);item.nodes.push(high,low);
-    voice=item;item.s.start(ctx.currentTime+.45);fade(item.g.gain,.13,.7);
+    voice=item;item.s.start(ctx.currentTime+.45);fade(item.g.gain,.20,.7);
     const cleanup=item.s.onended;
-    item.s.onended=()=>{cleanup();if(voice===item){voice=null;if(soundsOn&&activity==='radioing')queueRadio(20,43);}};
+    item.s.onended=()=>{cleanup();if(voice===item){voice=null;if(soundsOn&&liveMode&&activity==='radioing')queueRadio(14,25);}};
   }
   function queueEffect() {
     clearTimeout(effectTimer);
-    if(!soundsOn || disposed) return;
+    if(!soundsOn || !liveMode || disposed) return;
     effectTimer=setTimeout(()=>{
-      if(!soundsOn)return;
-      shot(Math.random()<.48?'radio-static':'distant-moan',activity==='sleeping'?.045:.07);
+      if(!soundsOn||!liveMode)return;
+      if(activity==='radioing'){if(!voice)queueRadio(3,8);}else if(Math.random()<.35){shot('distant-moan',activity==='sleeping'?.012:.025);}else{routineSound();}
       queueEffect();
-    },(30+Math.random()*45)*1000);
+    },(22+Math.random()*35)*1000);
+  }
+  function routineSound(){
+    if(!ctx||!soundsOn||!liveMode||activity==='sleeping')return;
+    const cls=girl.classList;
+    const metal=cls.contains('coaling')||cls.contains('repairing');
+    const duration=metal?.6:cls.contains('walking')?.8:.35;
+    const n=Math.floor(duration*ctx.sampleRate),buffer=ctx.createBuffer(1,n,ctx.sampleRate),data=buffer.getChannelData(0);
+    for(let i=0;i<n;i++){const t=i/ctx.sampleRate;const hit=metal?Math.exp(-t*14)*Math.sin(2*Math.PI*320*t):Math.sin(2*Math.PI*95*t)*Math.exp(-t*11);data[i]=(.38*hit+.12*(Math.random()*2-1)*Math.exp(-t*12))*Math.min(1,t/.012);}
+    const item=source(buffer,soundsBus,metal?.035:.024);item.s.start();
   }
   async function toggleSounds() {
     const token=++soundsVersion;soundsOn=!soundsOn;buttons();
@@ -201,18 +238,19 @@
       for(const name of ['train','wind','rain'])if(buffers[name]) {
         const item=source(buffers[name],soundsBus,0,true);item.s.start();loops.set(name,item);
       }
-      fade(soundsBus.gain,.65,2);applyEnvironment();queueRadio(3,8);queueEffect();
+      fade(soundsBus.gain,liveMode?.65:0,2);applyEnvironment();queueRadio(3,8);queueEffect();
     }catch(e){if(token===soundsVersion){soundsOn=false;buttons();showError(e);}}
   }
   function syncActivity() {
     const next=girl.classList.contains('radioing')?'radioing':girl.classList.contains('sleeping')?'sleeping':'other';
-    if(next!==activity){cancelRadio();activity=next;applyEnvironment();queueRadio(3,8);}
+    if(next!==activity){cancelRadio();activity=next;applyEnvironment();queueRadio(3,8);if(liveMode)routineSound();}
   }
   // The real visible character class is authoritative for routines AND event overrides.
   const activityObserver=new MutationObserver(syncActivity);
   activityObserver.observe(girl,{attributes:true,attributeFilter:['class']});
   const weatherObserver=new MutationObserver(applyEnvironment);
   weatherObserver.observe(document.getElementById('weatherLabel'),{childList:true,subtree:true,characterData:true});
+  volumeControl.addEventListener('input',()=>{if(ctx&&masterBus)fade(masterBus.gain,Number(volumeControl.value)/100,.12);});
   syncActivity();musicButton.addEventListener('click',toggleMusic);soundsButton.addEventListener('click',toggleSounds);
   window.addEventListener('pagehide',()=>{
     disposed=true;musicVersion++;soundsVersion++;cancelRadio();clearTimeout(effectTimer);
@@ -221,7 +259,8 @@
   });
   window.addEventListener('pageshow',e=>{if(e.persisted)location.reload();});
   window.ZOMBIE_TRAIN_AMBIENT={
-    requestRadio:()=>{if(soundsOn&&activity==='radioing'&&!voice)queueRadio(3,8);},
+    setLiveMode:on=>{liveMode=!!on;if(!liveMode){cancelRadio();clearTimeout(effectTimer);if(ctx){fade(musicBus.gain,0,.35);fade(soundsBus.gain,0,.35);}return;}if(ctx){fade(musicBus.gain,musicOn?.42:0,1.4);fade(soundsBus.gain,soundsOn?.65:0,1.4);}syncActivity();applyEnvironment();queueRadio(3,8);queueEffect();},
+    requestRadio:()=>{if(soundsOn&&liveMode&&activity==='radioing'&&!voice)queueRadio(3,8);},
     getState:()=>({musicOn,soundsOn,activity,radioActive:!!voice,radioQueued:radioTimer!=null,lastLine,
       activeSources:active.size,environmentLoops:loops.size,musicDuration:musicSource?.s.buffer.duration||0})
   };
