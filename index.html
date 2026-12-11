@@ -175,6 +175,17 @@ body:not(.lt-cinema) #ltMemoryRail{display:none!important}
 @media(max-width:1050px){#ltStory{grid-template-columns:minmax(145px,190px) minmax(0,1fr) minmax(175px,220px);gap:16px}}
 @media(max-width:760px){#app{grid-template-columns:minmax(0,1fr)}#ltStory{grid-template-columns:minmax(0,1fr);min-width:0}#ltStory nav{grid-row:1;min-width:0}#ltMemoryRail{grid-column:1;grid-row:2;position:relative;top:auto;width:min(100%,290px);justify-self:center}#ltStory article{grid-row:3}.lt-memory-tile{aspect-ratio:4/3}body.lt-cinema #app{grid-template-rows:auto minmax(320px,48vh) auto}}
 @media(prefers-reduced-motion:reduce){.lt-memory-tile,.lt-memory-image,.lt-memory-mara,.lt-memory-extra,.lt-memory-atmosphere{animation:none}}
+
+/* Phone cinema: preserve the rail-level framing during narrated camera moves. */
+@media (max-width:760px), (max-height:500px) and (pointer:coarse) {
+ body.lt-cinema #ltViewport > .scene {
+   transform:scale(var(--lt-mobile-zoom,1)) !important;
+   transform-origin:50% 86% !important;
+ }
+}
+@media (prefers-reduced-motion:reduce) {
+ body.lt-cinema #ltViewport > .scene {transform:none!important;}
+}
 </style></head>
 <body>
   <div id="app">
@@ -380,11 +391,11 @@ function stopVoice(){saveAudio(true);window.LTMemory?.reset();voiceRun++;narrati
 function renderShot(){const s=shots[current][shot];clearTimeout(radioEventTimer);clearTimeout(worldReturnTimer);clearTimeout(showEvent.t);eventBanner.classList.add('hidden');
 applyWorldArt(s[0]);applyBackgroundSceneClass(s[0]==='mountain'?'bg-night':s[0]==='station'?'bg-sunset':'bg-daytime');setWeather(s[0]==='swamp'?'Rain':'Clear');
 const art=s[1],routine=routines.find(r=>r.art===art);if(routine){applyRoutine(routine);}else{girl.className='girl standing';setCharacterArt(art);girlProp.textContent='';applyTrainCar('living');}
-sceneEl.classList.toggle('lt-stopped',!!s[5]);sceneEl.style.setProperty('--camera-origin',art==='radio'||art==='repairing'?'50% 64%':art==='coal'?'76% 65%':'28% 65%');sceneEl.style.transform='scale('+s[2]+')';
+sceneEl.classList.toggle('lt-stopped',!!s[5]);sceneEl.style.setProperty('--camera-origin',art==='radio'||art==='repairing'?'50% 64%':art==='coal'?'76% 65%':'28% 65%');sceneEl.style.setProperty('--lt-mobile-zoom',String(Math.min(s[2],1.12)));sceneEl.style.transform='scale('+s[2]+')';
 $('ltShotTitle').textContent=s[3];$('ltShotText').textContent=s[4];$('ltSceneStatus').textContent='Scene '+(shot+1)+' of '+shots[current].length+' • '+s[3];
 outside.hidden=true;girl.style.visibility='';
 const exterior=(current===6&&shot===1)||(current===10&&shot===1)||(current===11&&shot===1)||(current===13&&shot===1);
-if(exterior){outside.src=girlArt.src;outside.hidden=false;girl.style.visibility='hidden';sceneEl.style.setProperty('--camera-origin','20% 75%');sceneEl.style.transform='scale(1.45)';}
+if(exterior){outside.src=girlArt.src;outside.hidden=false;girl.style.visibility='hidden';sceneEl.style.setProperty('--camera-origin','20% 75%');sceneEl.style.setProperty('--lt-mobile-zoom','1.10');sceneEl.style.transform='scale(1.45)';}
 zombieField.querySelectorAll('.lt-distant').forEach(z=>z.remove());
 if(shot===0||shot===2){const count=shot===0?1:2;for(let i=0;i<count;i++){const z=document.createElement('div');z.className='zombie back lt-distant';z.style.left=(98+i*17)+'%';z.style.bottom=(19+i*3)+'%';z.style.scale='.65';z.style.animationDuration=(12+i*3)+'s';const img=document.createElement('img');img.className='zombie-art';img.src='assets/images/zombies/'+zombieArt[i%zombieArt.length]+'.png';img.alt='';z.append(img);zombieField.append(z);setTimeout(()=>z.remove(),17000);}}
 const clip=window.LAST_TRAIN_CLIPS?.[current+1]?.[shot+1];
