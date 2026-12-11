@@ -175,6 +175,48 @@ body:not(.lt-cinema) #ltMemoryRail{display:none!important}
 @media(max-width:1050px){#ltStory{grid-template-columns:minmax(145px,190px) minmax(0,1fr) minmax(175px,220px);gap:16px}}
 @media(max-width:760px){#app{grid-template-columns:minmax(0,1fr)}#ltStory{grid-template-columns:minmax(0,1fr);min-width:0}#ltStory nav{grid-row:1;min-width:0}#ltMemoryRail{grid-column:1;grid-row:2;position:relative;top:auto;width:min(100%,290px);justify-self:center}#ltStory article{grid-row:3}.lt-memory-tile{aspect-ratio:4/3}body.lt-cinema #app{grid-template-rows:auto minmax(320px,48vh) auto}}
 @media(prefers-reduced-motion:reduce){.lt-memory-tile,.lt-memory-image,.lt-memory-mara,.lt-memory-extra,.lt-memory-atmosphere{animation:none}}
+
+/* Mobile-only layout; desktop scene geometry and playback remain unchanged. */
+@media (max-width: 760px), (max-height: 500px) and (pointer: coarse) {
+ html,body {max-width:100%;overflow-x:hidden;}
+ body #app,body.lt-cinema #app {height:auto;min-height:100svh;grid-template-columns:minmax(0,1fr);grid-template-rows:auto auto auto;}
+ .hud {padding:12px;gap:10px;backdrop-filter:none;}
+ .top-hud {display:grid;grid-template-columns:minmax(0,1fr);align-items:start;}
+ .top-hud h1 {font-size:19px;}
+ .top-hud .stats {display:flex;flex-wrap:wrap;gap:6px;min-width:0;}
+ #ltMode {min-height:44px;flex:1 0 100%;text-align:center;}
+ #ltViewport {height:clamp(240px,45svh,420px);min-height:0;}
+ #ltStory {display:grid;grid-template-columns:minmax(0,1fr);padding:16px 12px 28px;gap:14px;}
+ #ltStory nav {grid-column:1;grid-row:1;min-width:0;}
+ #ltChapters {display:flex;flex-direction:row;overflow-x:auto;max-height:none;scroll-snap-type:x proximity;padding-bottom:6px;}
+ #ltChapters button {flex:0 0 160px;min-height:44px;scroll-snap-align:start;}
+ #ltStory article {grid-column:1;grid-row:3;min-width:0;}
+ #ltStory h2 {font-size:26px;}
+ #ltStory .lt-actions {display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;}
+ #ltStory button,.controls button {min-height:44px;white-space:normal;overflow-wrap:anywhere;}
+ #ltStory button[hidden] {display:none!important;}
+ #ltText {font-size:17px;line-height:1.75;max-height:55svh;overflow:auto;overflow-wrap:anywhere;padding-right:6px;}
+ #ltMemoryRail {grid-column:1;grid-row:2;position:relative;top:auto;width:min(100%,360px);justify-self:center;}
+ .lt-memory-tile {aspect-ratio:4/3;}
+ #ltCaption {left:4%;right:4%;bottom:3%;}
+ #ltCaption strong {font-size:20px;}
+ #ltCaption span {font-size:12px;padding:5px 8px;}
+ .bottom-hud {display:grid;grid-template-columns:minmax(0,1fr);padding-bottom:max(16px,env(safe-area-inset-bottom));}
+ .activity-card,.meter-group,.controls,#liveJourney {min-width:0;width:100%;order:0;}
+ .meter-group {display:grid;grid-template-columns:minmax(0,1fr);gap:8px;}
+ .meter-group label {display:grid;grid-template-columns:55px minmax(0,1fr) 40px;}
+ .meter-group progress {width:100%;}
+ .controls {display:grid;grid-template-columns:repeat(2,minmax(0,1fr));}
+ .audio-volume {grid-column:1/-1;min-height:44px;white-space:normal;}
+ .audio-volume input {flex:1;min-width:0;}
+ .live-journey-header {flex-wrap:wrap;}
+ .live-log-row {overflow-wrap:anywhere;}
+}
+@media (orientation:landscape) and (max-height:500px) and (pointer:coarse) {
+ #ltViewport {height:70svh;}
+ .top-hud {grid-template-columns:minmax(0,1fr) minmax(0,1fr);}
+ #ltMode {flex:0 1 auto;}
+}
 </style></head>
 <body>
   <div id="app">
