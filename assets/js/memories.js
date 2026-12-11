@@ -4,13 +4,23 @@ const chapterOneArt=["assets/images/memories/ch01/v1-station-family.webp","asset
 let artCache=null;
 const backgrounds={city:'city-day.png',station:'station-dusk.png',swamp:'swamp-rain.png',mountain:'mountain-night.png'};
 const poses={sleeping:'sleeping-bunk',standing:'standing',walking:'walking',reading:'reading',eating:'eating',window:'window',repairing:'repairing',radio:'radio',coal:'coal'};
-let layer=null,active=null,last=-1,side=-1,cleanupTimer=null;
+let layer=null,active=null,last=-1,side=-1;
+const fadeMs=1800,fading=new Set();
 function ensure(){if(layer)return;layer=document.createElement('div');layer.id='ltMemoryRail';layer.setAttribute('aria-hidden','true');layer.hidden=true;document.getElementById('ltStory').append(layer);}
-function clear(){if(cleanupTimer)clearTimeout(cleanupTimer);if(active){active.remove();active=null;}if(layer)layer.hidden=true;}
+function clear(){
+ if(!active)return;
+ const tile=active;active=null;
+ if(window.matchMedia('(prefers-reduced-motion: reduce)').matches||typeof tile.animate!=='function'){tile.remove();if(!active&&!fading.size)layer.hidden=true;return;}
+ fading.add(tile);
+ const start=Number(getComputedStyle(tile).opacity);
+ const exit=tile.animate([{opacity:Number.isFinite(start)?start:1},{opacity:0}],{duration:fadeMs,easing:'ease-in-out',fill:'forwards'});
+ const finish=()=>{if(!fading.delete(tile))return;tile.remove();if(!active&&!fading.size)layer.hidden=true;};
+ exit.onfinish=finish;exit.oncancel=finish;
+}
 function reset(){clear();last=-1;}
 function sprite(scene,pose,cls,style={}){const art=document.createElement('img');art.className=cls;art.src='assets/images/character/'+poses[pose]+'.png';art.alt='';Object.assign(art.style,style);scene.append(art);return art;}
 function show(b,i){
- ensure();clear();layer.hidden=false;side=(side+1+Math.floor(Math.random()*2))%3;layer.dataset.side=side;
+ ensure();clear();for(const tile of fading){Object.assign(tile.style,{position:'absolute',top:'0',left:'0',zIndex:'1'});}layer.hidden=false;side=(side+1+Math.floor(Math.random()*2))%3;layer.dataset.side=side;
  const tile=document.createElement('div');tile.className='lt-memory-tile';const scene=document.createElement('div');scene.className='lt-memory-image';scene.dataset.world=b.bg;scene.dataset.action=b.prop;
  if(b.illustration){const img=document.createElement('img');img.className='lt-memory-illustration';img.src=b.illustration;img.alt='';img.decoding='async';scene.append(img);}else{
  const bg=backgrounds[b.bg];if(bg)scene.style.backgroundImage='url("assets/images/backgrounds/'+bg+'")';else if(b.bg==='living'||b.bg==='home')scene.style.backgroundImage='url("assets/images/interiors/living-car.png")';else scene.style.backgroundImage='url("assets/images/exterior/train-exterior-shell.png")';
