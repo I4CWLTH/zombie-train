@@ -1,9 +1,11 @@
-import json, pathlib, urllib.request, io
+import json, pathlib, urllib.request, io, re
 from PIL import Image
 root=pathlib.Path(__file__).resolve().parents[1]
 src=json.loads((root/'assets/data/memory-sources.json').read_text())
 out=root/'assets/images/memories'
-index={}
+index_path=root/'assets/data/memory-art.js'
+match=re.search(r'window\.LT_MEMORY_ART\s*=\s*(\{.*?\});',index_path.read_text(),re.S)
+index=json.loads(match.group(1)) if match else {}
 for chapter, cfg in src.items():
     folder=out/f'ch{int(chapter):02d}'
     folder.mkdir(parents=True,exist_ok=True)
@@ -21,5 +23,5 @@ for chapter, cfg in src.items():
     for p in names:
         with Image.open(p) as im: im.verify()
     index[chapter]=[p.relative_to(root).as_posix() for p in names]
-(root/'assets/data/memory-art.js').write_text('window.LT_MEMORY_ART='+json.dumps(index,separators=(',',':'))+';\n')
+index_path.write_text('window.LT_MEMORY_ART='+json.dumps(index,separators=(',',':'))+';\n')
 print(f'Published {sum(map(len,index.values()))} new memory scenes',flush=True)

@@ -1,0 +1,38 @@
+const assert=require('node:assert/strict');
+const fs=require('node:fs');
+const path=require('node:path');
+const vm=require('node:vm');
+const root=path.join(__dirname,'..');
+const read=f=>fs.readFileSync(path.join(root,f),'utf8');
+const ctx=vm.createContext({window:{}});
+for(const script of ['story','memory-art','memory-times'])vm.runInContext(read('assets/data/'+script+'.js'),ctx);
+const extra=read('index.html').match(/window\.ZOMBIE_TRAIN_STORY\.push\(\.\.\.(\[.*?\])\);<\/script>/);
+vm.runInContext('window.ZOMBIE_TRAIN_STORY.push(...'+extra[1]+')',ctx);
+const {ZOMBIE_TRAIN_STORY:story,LT_MEMORY_ART:art,LT_MEMORY_TIMES:times}=ctx.window;
+const source=read('assets/js/memories.js');
+const cues=JSON.parse(source.match(/const beats=(.*?);\n/)[1]);
+const chapterOne=JSON.parse(source.match(/const chapterOneArt=(.*?);\n/)[1]);
+const paths=new Set();
+assert.equal(story.length,15);
+assert.equal(Object.keys(art).length,14);
+assert.equal(Object.keys(times).length,15);
+story.forEach(({text},i)=>{
+ const imgs=i===0?chapterOne:art[i+1];
+ assert.equal(cues[i].length,7);
+ assert.equal(imgs.length,7);
+ assert.equal(times[i+1].length,7);
+ imgs.forEach((src,j)=>{
+   const {anchor,pos}=cues[i][j];
+   assert.equal(text.slice(pos,pos+anchor.length).toLowerCase(),anchor.toLowerCase());
+   const t=times[i+1][j];
+   assert.ok(Number.isFinite(t)&&t>=0&&(j===0||t>times[i+1][j-1]));
+   assert.ok(src.startsWith('assets/images/memories/')&&!paths.has(src),src);
+   const image=fs.readFileSync(path.join(root,src));
+   assert.equal(image.toString('ascii',0,4),'RIFF');
+   assert.equal(image.toString('ascii',8,12),'WEBP');
+   assert.ok(image.length<100000,src);
+   paths.add(src);
+ });
+});
+assert.equal(paths.size,105);
+console.log('Validated 15 chapters, 105 narration cues and 105 local WebPs.');

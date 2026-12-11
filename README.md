@@ -192,3 +192,9 @@ The illustrated character is now rendered outside the hidden classic car-body co
 - Use **Pause Story** to pause narration and generated ambience, and the **Audio** slider to adjust the overall level.
 - The exact narration duration varies with the installed browser voice and speech engine, but is designed to run approximately 55–65 minutes including pauses, chapter interludes, and radio interruptions.
 - Full narration text is also included in `STORY_TRANSCRIPT.txt`.
+
+### Maintaining illustrated narration
+
+Chapter 1 uses its original cinematic images. The remaining chapter images are built into the site under `assets/images/memories` and mapped in `assets/data/memory-art.js`. These are local WebP files, not links to a generation service. Scene briefs and anchors are in `assets/data/memory-scene-briefs.json`. The illustration timestamps in `assets/data/memory-times.js` are keyed to the checked-in narrator recordings; re-align them if the recordings change.
+
+Run `node scripts/check_memory_art.cjs` to check the chapter, cue, and image mappings. The ambient score is bundled as a streamable audio file. Run `node scripts/render_ambient_loop.cjs` with FFmpeg installed to rebuild it from the score.
