@@ -6,7 +6,33 @@
   const status = document.getElementById('ambientStatus');
   const girl = document.getElementById('girl');
   let ctx, musicBus, soundsBus, musicSource, loadingMusic, loadingSounds;
-  let musicOn = false, soundsOn = false, disposed = false, liveMode = false;
+  const prefKey='lastTrainAmbientPreferencesV1';
+  let prefs={};try{prefs=JSON.parse(localStorage.getItem(prefKey)||'{}')||{};}catch(_){}
+  let musicOn = prefs.music!==false, soundsOn = prefs.sounds!==false, disposed = false, liveMode = false;
+  let musicStarting=false,soundsStarting=false;
+  function savePrefs(){try{localStorage.setItem(prefKey,JSON.stringify({music:musicOn,sounds:soundsOn}));}catch(_){}}
+  function audioStatus(){
+    if(!liveMode)return;
+    if(!musicOn&&!soundsOn){status.textContent='Ambient audio is off.';return;}
+    if(!ctx||ctx.state!=='running'){status.textContent='Ambient audio is enabled. Click anywhere on the live train to start listening.';return;}
+    if(musicStarting||soundsStarting){status.textContent='Preparing ambient audio…';return;}
+    status.textContent=musicOn&&soundsOn?'Soft piano, train sounds and occasional radio calls':musicOn?'Quiet instrumental • soft piano and warm pads':'Train, weather and occasional radio calls';
+  }
+  function startEnabledLayers(){
+    if(!liveMode||disposed||!ctx||ctx.state!=='running')return;
+    if(musicOn&&!musicSource&&!musicStarting)startMusic();
+    if(soundsOn&&!radioReady&&!soundsStarting)startSounds();
+    audioStatus();
+  }
+  function unlockAudio(){
+    if(!liveMode||disposed||(!musicOn&&!soundsOn)){audioStatus();return;}
+    try{
+      init();
+      if(ctx.state==='running'){startEnabledLayers();return;}
+      audioStatus();
+      ctx.resume().then(startEnabledLayers).catch(()=>audioStatus());
+    }catch(error){showError(error);}
+  }
   const volumeControl=document.getElementById('audioVolume');let masterBus;
   let musicVersion = 0, soundsVersion = 0;
   let radioTimer, effectTimer, voice = null, lastLine = -1, radioBusy=false, radioUtterance=null, radioDeadline=null, radioBag=[], nextRadioAt=0, radioReady=false;
@@ -70,7 +96,7 @@
     const s = ctx.createBufferSource(), g = ctx.createGain();
     s.buffer = buffer; s.loop = loop; g.gain.value = level;
     s.connect(g).connect(bus);
-    const item = {s, g, nodes: [], stopped: false}; active.add(item);
+    const item = {s, g, bus, nodes: [], stopped: false}; active.add(item);
     s.onended = () => { active.delete(item); s.disconnect(); g.disconnect(); item.nodes.forEach(n => n.disconnect()); };
     return item;
   }
@@ -137,19 +163,22 @@
     }
     return mix;
   }
-  async function toggleMusic() {
-    const token = ++musicVersion;
-    musicOn = !musicOn; buttons();
-    if (!musicOn) { if(ctx) { fade(musicBus.gain,0,2.5); stop(musicSource,2.5); musicSource=null; } return; }
+  function toggleMusic() {
+    musicOn=!musicOn;savePrefs();buttons();
+    if(!musicOn){musicVersion++;musicStarting=false;if(ctx){fade(musicBus.gain,0,2.5);stop(musicSource,2.5);musicSource=null;}}
+    unlockAudio();
+  }
+  async function startMusic(){
+    const token=++musicVersion;musicStarting=true;
     try {
-      init(); await ctx.resume();
       status.textContent = 'Preparing a soft piano and warm ambient soundtrack…';
       loadingMusic ||= soundtrack().catch(e => {loadingMusic=null;throw e;});
       const buffer = await loadingMusic;
       if (!musicOn || token !== musicVersion || disposed) return;
       musicSource = source(buffer,musicBus,1,true); musicSource.s.start();
-      fade(musicBus.gain,liveMode?.65:0,3); status.textContent = 'Quiet instrumental • soft piano and warm pads • continuous loop';
+      fade(musicBus.gain,liveMode?.65:0,3);
     } catch(e) { if(token===musicVersion) {musicOn=false;buttons();showError(e);} }
+    finally{if(token===musicVersion){musicStarting=false;if(musicOn)audioStatus();}}
   }
   async function ensureSounds() {
     const names = ['train','wind','rain','distant-moan','radio-static'];
@@ -253,7 +282,7 @@
     },(22+Math.random()*35)*1000);
   }
   function routineSound(){
-    if(!ctx||!soundsOn||!liveMode||activity==='sleeping')return;
+    if(!ctx||ctx.state!=='running'||!radioReady||!soundsOn||!liveMode||activity==='sleeping')return;
     const cls=girl.classList;
     const metal=cls.contains('coaling')||cls.contains('repairing');
     const duration=metal?.6:cls.contains('walking')?.8:.35;
@@ -261,15 +290,18 @@
     for(let i=0;i<n;i++){const t=i/ctx.sampleRate;const hit=metal?Math.exp(-t*14)*Math.sin(2*Math.PI*320*t):Math.sin(2*Math.PI*95*t)*Math.exp(-t*11);data[i]=(.38*hit+.12*(Math.random()*2-1)*Math.exp(-t*12))*Math.min(1,t/.012);}
     const item=source(buffer,soundsBus,metal?.035:.024);item.s.start();
   }
-  async function toggleSounds() {
-    const token=++soundsVersion;soundsOn=!soundsOn;buttons();
-    if(!soundsOn) {
-      radioReady=false;cancelRadio();clearTimeout(effectTimer);
-      if(ctx) {fade(soundsBus.gain,0,.3);for(const item of active)if(item!==musicSource)stop(item,.3);loops.clear();}
-      return;
+  function toggleSounds(){
+    soundsOn=!soundsOn;savePrefs();buttons();
+    if(!soundsOn){
+      soundsVersion++;soundsStarting=false;radioReady=false;cancelRadio();clearTimeout(effectTimer);
+      if(ctx){fade(soundsBus.gain,0,.3);for(const item of active)if(item.bus===soundsBus)stop(item,.3);loops.clear();}
     }
+    unlockAudio();
+  }
+  async function startSounds(){
+    const token=++soundsVersion;soundsStarting=true;
     try {
-      init();await ctx.resume();loadingSounds ||= ensureSounds();
+      loadingSounds ||= ensureSounds();
       buffers=await loadingSounds;
       if(!soundsOn || token!==soundsVersion || disposed)return;
       for(const name of ['train','wind','rain'])if(buffers[name]) {
@@ -277,6 +309,7 @@
       }
       radioReady=true;fade(soundsBus.gain,liveMode?.65:0,2);applyEnvironment();queueRadio(25,60);queueEffect();
     }catch(e){if(token===soundsVersion){soundsOn=false;buttons();showError(e);}}
+    finally{if(token===soundsVersion){soundsStarting=false;if(soundsOn)audioStatus();}}
   }
   function syncActivity() {
     const next=girl.classList.contains('radioing')?'radioing':girl.classList.contains('sleeping')?'sleeping':'other';
@@ -288,7 +321,12 @@
   const weatherObserver=new MutationObserver(applyEnvironment);
   weatherObserver.observe(document.getElementById('weatherLabel'),{childList:true,subtree:true,characterData:true});
   volumeControl.addEventListener('input',()=>{if(ctx&&masterBus)fade(masterBus.gain,Number(volumeControl.value)/100,.12);});
-  syncActivity();musicButton.addEventListener('click',toggleMusic);soundsButton.addEventListener('click',toggleSounds);
+  syncActivity();buttons();musicButton.addEventListener('click',toggleMusic);soundsButton.addEventListener('click',toggleSounds);
+  // A mode-switch click normally supplies the browser's required activation.
+  // If not, retry on a subsequent genuine interaction; never override either toggle.
+  document.addEventListener('pointerdown',unlockAudio,{passive:true});
+  document.addEventListener('keydown',unlockAudio);
+  document.addEventListener('click',unlockAudio);
   window.addEventListener('pagehide',()=>{
     disposed=true;musicVersion++;soundsVersion++;cancelRadio();clearTimeout(effectTimer);
     activityObserver.disconnect();weatherObserver.disconnect();
@@ -296,8 +334,8 @@
   });
   window.addEventListener('pageshow',e=>{if(e.persisted)location.reload();});
   window.ZOMBIE_TRAIN_AMBIENT={
-    setLiveMode:on=>{liveMode=!!on;if(!liveMode){cancelRadio();clearTimeout(effectTimer);if(ctx){fade(musicBus.gain,0,.35);fade(soundsBus.gain,0,.35);}return;}if(ctx){fade(musicBus.gain,musicOn?.65:0,1.4);fade(soundsBus.gain,soundsOn?.65:0,1.4);}syncActivity();applyEnvironment();queueRadio(25,60);queueEffect();},
-    requestRadio:async manual=>{if(!liveMode)return;if(manual&&!soundsOn)await toggleSounds();if(!soundsOn||!radioReady||radioBusy)return;if(manual&&Date.now()<nextRadioAt){window.LTLiveRadio?.report('Mara checks the radio. Nothing but faint static for now.');radioNoise();return;}if(manual){queueRadio(1,3);}else if(!radioTimer)queueRadio(25,60);},
+    setLiveMode:on=>{liveMode=!!on;if(!liveMode){cancelRadio();clearTimeout(effectTimer);if(ctx){fade(musicBus.gain,0,.35);fade(soundsBus.gain,0,.35);}return;}if(ctx){fade(musicBus.gain,musicOn?.65:0,1.4);fade(soundsBus.gain,soundsOn?.65:0,1.4);}syncActivity();applyEnvironment();queueRadio(25,60);queueEffect();unlockAudio();},
+    requestRadio:async manual=>{if(!liveMode)return;if(manual&&!soundsOn){window.LTLiveRadio?.report('Mara checks the radio. Ambient sounds are muted.');return;}if(!soundsOn||!radioReady||radioBusy)return;if(manual&&Date.now()<nextRadioAt){window.LTLiveRadio?.report('Mara checks the radio. Nothing but faint static for now.');radioNoise();return;}if(manual){queueRadio(1,3);}else if(!radioTimer)queueRadio(25,60);},
     getState:()=>({musicOn,soundsOn,activity,radioActive:radioBusy,radioQueued:radioTimer!=null,lastLine,
       activeSources:active.size,environmentLoops:loops.size,musicDuration:musicSource?.s.buffer.duration||0})
   };

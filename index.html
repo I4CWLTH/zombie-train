@@ -299,13 +299,13 @@ body:not(.lt-cinema) #ltMemoryRail{display:none!important}
         <button id="eventBtn">Trigger Event</button><button id="liveRadioBtn" type="button">Check radio</button>
         <button id="visualBtn" hidden>Visuals: Art</button>
         <button id="carBtn" hidden>Car: Living</button>
-        <button id="ambientMusicBtn" aria-pressed="false">Ambient Music: Off</button>
-        <button id="ambientSoundsBtn" aria-pressed="false">Ambient Sounds: Off</button>
+        <button id="ambientMusicBtn" aria-pressed="true">Ambient Music: On</button>
+        <button id="ambientSoundsBtn" aria-pressed="true">Ambient Sounds: On</button>
         <button id="storyAudioBtn" hidden>Start Story Audio</button>
         <button id="storyPauseBtn" hidden disabled>Pause Story</button>
         <label class="audio-volume">Ambient volume <input id="audioVolume" type="range" min="0" max="100" value="72" /></label>
       </div>
-      <p id="ambientStatus" class="ambient-status" role="status">Ambient audio is off. Enable either layer to listen.</p><section id="liveJourney" aria-label="Mara’s live journey"><div class="live-journey-header"><div><span class="live-kicker">LIFE ON THE RAILS</span><strong id="liveThought">A quiet morning aboard the train.</strong></div><div class="live-indicator"><i></i> LIVE JOURNEY</div></div><div id="liveLog" aria-label="Recent moments aboard" aria-live="off"></div></section>
+      <p id="ambientStatus" class="ambient-status" role="status">Ambient music and sounds are enabled by default.</p><section id="liveJourney" aria-label="Mara’s live journey"><div class="live-journey-header"><div><span class="live-kicker">LIFE ON THE RAILS</span><strong id="liveThought">A quiet morning aboard the train.</strong></div><div class="live-indicator"><i></i> LIVE JOURNEY</div></div><div id="liveLog" aria-label="Recent moments aboard" aria-live="off"></div></section>
       <div class="audio-status" id="audioStatus" hidden aria-live="polite">
         <strong id="audioChapter">Story audio ready</strong>
         <span id="audioDetail">Click Start Story Audio to begin the one-hour journey.</span>
@@ -318,7 +318,7 @@ body:not(.lt-cinema) #ltMemoryRail{display:none!important}
 <script>window.ZOMBIE_TRAIN_STORY.push(...[{"title":"Chapter 11 — The Last Drop","mood":"danger","text":"The faucet coughed once and went silent. I looked at the empty cup. The water supply was almost gone.\n\nRain began ticking on the roof. I found Thomas's old collection tarp and secured it while the train stood on an empty siding. The storm gave me enough water to buy time, not enough to stop worrying.\n\nAs I climbed back inside, lightning revealed a figure standing beside the rails. It raised one hand. Then it was gone."},{"title":"Chapter 12 — The Bridge","mood":"danger","text":"The bridge appeared through the fog, a black line over a flooded river. Something was wrong with its far end. I stopped before reaching it.\n\nI stared through the binoculars. A warning flag hung from a broken signal. Someone had put it there recently.\n\nOn the back of the flag, written in white paint, was a single word: NORTH. For the first time in months, I had a direction that came from another human being."},{"title":"Chapter 13 — The Knock","mood":"radio","text":"Three knocks came from the workshop door. I held my breath. The dead do not usually knock like that.\n\nA stranger called through the metal. She said her name was Ruth. She had been following the railway to a settlement. I passed a bottle of water through the window without opening the door.\n\nBefore she disappeared into the trees, she told me something I could not stop thinking about. There was a list of survivors at the old northern station."},{"title":"Chapter 14 — The Names","mood":"memory","text":"The station was empty when I arrived. A board beside the platform was covered in names, dates, and arrows. I searched every line.\n\nHalfway down, in handwriting I almost recognized, were the words Ellison family. Three people. Northbound.\n\nI touched the letters. I could not tell when they had been written. I could not tell whether they meant my family. But my hands were shaking.\n\nThe radio crackled before I could take another breath."},{"title":"Chapter 15 — Still Moving","mood":"ending","text":"The voice on the radio asked for anyone traveling north. I answered. My name is Mara Ellison. I'm looking for my family.\n\nFor a long time there was only static. Then a faint voice asked me to repeat my name.\n\nI did. The signal faded before I could make out the reply. I took Caleb's little dinosaur from my backpack and placed it beside the window.\n\nThe train rolled into the sunrise. For once, I was not moving just to stay alive. I was moving toward something."}]);</script>
   <script src="assets/js/app.js?v=live-radio-1"></script>
   <script src="assets/data/radio-scenes.js?v=1"></script>
-  <script src="assets/js/ambient.js?v=radio-scenes-1"></script>
+  <script src="assets/js/ambient.js?v=default-audio-1"></script>
   <script src="assets/js/audio.js"></script>
 <script src="assets/js/memories.js?v=memory-hold-resume-2"></script>
 <script>
