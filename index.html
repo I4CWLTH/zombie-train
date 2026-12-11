@@ -115,6 +115,7 @@ body.lt-cinema .lt-distant{opacity:.85;filter:brightness(.85);animation:ltPass l
 body.lt-cinema #app{grid-template-rows:auto minmax(320px,58vh) auto}
 #ltStory{grid-template-columns:minmax(160px,210px) minmax(0,1fr) minmax(200px,300px);max-width:1440px;align-items:start}
 #ltStory article{min-width:0}
+#ltResumeInfo{font-size:12px;color:#d9b78c;line-height:1.5;margin:6px 0 12px}#ltRestart[hidden],#ltResumeInfo[hidden]{display:none!important}
 #ltMemoryRail{grid-column:3;grid-row:1;position:sticky;top:16px;min-width:0;pointer-events:none;align-self:start;margin:0;padding:0;width:100%;height:auto}
 #ltMemoryRail[hidden]{display:none}
 body:not(.lt-cinema) #ltMemoryRail{display:none!important}
@@ -280,7 +281,7 @@ body:not(.lt-cinema) #ltMemoryRail{display:none!important}
         <span id="audioDetail">Click Start Story Audio to begin the one-hour journey.</span>
       </div>
     </aside>
-<section id="ltStory" aria-label="Interactive novel"><nav aria-label="Chapters"><h3>The journey / 15 chapters</h3><div id="ltChapters"></div></nav><article><div class="lt-kicker" id="ltProgress"></div><h2 id="ltTitle"></h2><div class="lt-actions"><button id="ltPlay">Play mini-drama</button><button id="ltNarrate">Listen to chapter</button><button id="ltNext">Next scene</button><button id="ltPrevChapter">Previous chapter</button><button id="ltNextChapter">Next chapter</button></div><div id="ltSceneStatus" role="status"></div><div class="lt-actions"><button data-lt-artifact="journal">Mara’s journal</button><button data-lt-artifact="radio">Radio log</button><button data-lt-artifact="supplies">Supplies</button></div><div id="ltArtifact" hidden></div><div id="ltText" tabindex="0"></div></article></section>
+<section id="ltStory" aria-label="Interactive novel"><nav aria-label="Chapters"><h3>The journey / 15 chapters</h3><div id="ltChapters"></div></nav><article><div class="lt-kicker" id="ltProgress"></div><h2 id="ltTitle"></h2><div class="lt-actions"><button id="ltPlay">Play mini-drama</button><button id="ltNarrate">Listen to chapter</button><button id="ltRestart" hidden>Restart chapter</button><button id="ltNext">Next scene</button><button id="ltPrevChapter">Previous chapter</button><button id="ltNextChapter">Next chapter</button></div><div id="ltSceneStatus" role="status"></div><div id="ltResumeInfo" hidden></div><div class="lt-actions"><button data-lt-artifact="journal">Mara’s journal</button><button data-lt-artifact="radio">Radio log</button><button data-lt-artifact="supplies">Supplies</button></div><div id="ltArtifact" hidden></div><div id="ltText" tabindex="0"></div></article></section>
   </div>
 
   <script src="assets/data/story.js"></script>
@@ -288,7 +289,7 @@ body:not(.lt-cinema) #ltMemoryRail{display:none!important}
   <script src="assets/js/app.js"></script>
   <script src="assets/js/ambient.js"></script>
   <script src="assets/js/audio.js"></script>
-<script src="assets/js/memories.js?v=memory-fade-1"></script>
+<script src="assets/js/memories.js?v=memory-hold-resume-2"></script>
 <script>
 (()=>{
 const $=id=>document.getElementById(id);
@@ -313,7 +314,21 @@ const shots=[
 ];
 const artifacts={journal:'Thomas’s maintenance notes are full of warnings. Underneath them, Mara has written: Still moving. Still alive.',radio:'Emergency channel seven • Static. Marcus: water-treatment building. Northern station: survivor list. The chapter timeline reveals these clues in order.',supplies:'Coal, canned food, drinking water, tools, rail manual, blankets and Caleb’s small dinosaur.'};
 let current=0,shot=0,timer=null,playing=false,voiceRun=0,narrating=false,cinema=false,voiceAudio=null; const outside=document.createElement('img');outside.className='lt-outside';outside.alt='Mara outside the train';outside.hidden=true;sceneEl.append(outside);
-try{current=Math.max(0,Math.min(story.length-1,Number(localStorage.getItem('lastTrainChapter'))||0));}catch(e){}
+try{current=Math.max(0,Math.min(story.length-1,Math.floor(Number(localStorage.getItem('lastTrainChapter'))||0)));}catch(e){}
+const bookmarkKey='lastTrainBookmarksV1';
+let bookmarks={},displayedChapter=null,voiceReady=false;
+try{const saved=JSON.parse(localStorage.getItem(bookmarkKey)||'{}');if(saved&&typeof saved==='object'&&!Array.isArray(saved))bookmarks=saved;}catch(e){}
+function bookmark(ch=current){const p=bookmarks[ch];return p&&typeof p==='object'?p:{};}
+function resumeTime(ch=current){const t=Number(bookmark(ch).time);return Number.isFinite(t)&&t>0?t:0;}
+function readingPosition(ch=current){const t=Number(bookmark(ch).scroll);return Number.isFinite(t)&&t>0?t:0;}
+function writeBookmark(patch,ch=current){bookmarks[ch]={...bookmark(ch),...patch};try{localStorage.setItem(bookmarkKey,JSON.stringify(bookmarks));}catch(e){}}
+function formatPosition(t){const sec=Math.floor(t);return Math.floor(sec/60)+':'+String(sec%60).padStart(2,'0');}
+function updatePlaybackButtons(){const at=resumeTime();$('ltPlay').textContent=playing?'Pause mini-drama':at>0?'Resume mini-drama':'Play mini-drama';$('ltNarrate').textContent=narrating?'Pause narration':at>0?'Resume narration':'Listen to chapter';$('ltRestart').hidden=!(at>0||readingPosition()>0||narrating);const info=$('ltResumeInfo');info.hidden=!(at>0||narrating||readingPosition()>0);info.textContent=narrating?'Progress saves automatically on this browser.':at>0?'Saved at '+formatPosition(at)+' • Resume where you left off.':'Your reading position is saved on this browser.';}
+function saveAudio(force=false){if(!voiceAudio||!voiceReady||voiceAudio.seeking||voiceAudio.ended)return;const t=voiceAudio.currentTime;if(!Number.isFinite(t)||t<0)return;if(force||Math.floor(t)!==Math.floor(resumeTime()))writeBookmark({time:t});}
+function saveReading(force=false){if(displayedChapter===null)return;const scroll=$('ltText').scrollTop;if(force||scroll!==readingPosition(displayedChapter)){writeBookmark({scroll},displayedChapter);if(!narrating)updatePlaybackButtons();}}
+$('ltText').addEventListener('scroll',()=>saveReading(),{passive:true});
+window.addEventListener('pagehide',()=>{saveAudio(true);saveReading(true);});
+document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='hidden'){saveAudio(true);saveReading(true);}});
 function setTrack(){
  const t=document.querySelector('.train'), bed=sceneEl.querySelector('.tracks'); if(!t||!bed)return;
  const circumference=Math.max(28,Math.PI*t.offsetWidth*.063);
@@ -327,8 +342,8 @@ function setTrack(){
  sceneEl.style.setProperty('--rail-art-time',(tileWidth/circumference*1.55)+'s');
 }
 new ResizeObserver(setTrack).observe(sceneEl);setTrack();
-function stopDrama(){clearTimeout(timer);if(playing)stopVoice();playing=false;$('ltPlay').textContent='Play mini-drama';video.pause();video.hidden=true;}
-function stopVoice(){window.LTMemory?.reset();voiceRun++;narrating=false;if(voiceAudio){voiceAudio.pause();voiceAudio=null;}if('speechSynthesis' in window)speechSynthesis.cancel();$('ltNarrate').textContent='Listen to chapter';}
+function stopDrama(stopAudio=true){clearTimeout(timer);const wasPlaying=playing;playing=false;if(wasPlaying&&stopAudio)stopVoice();video.pause();video.hidden=true;updatePlaybackButtons();}
+function stopVoice(){saveAudio(true);window.LTMemory?.reset();voiceRun++;narrating=false;voiceReady=false;if(voiceAudio){voiceAudio.pause();voiceAudio=null;}if('speechSynthesis' in window)speechSynthesis.cancel();updatePlaybackButtons();}
 function renderShot(){const s=shots[current][shot];clearTimeout(radioEventTimer);clearTimeout(worldReturnTimer);clearTimeout(showEvent.t);eventBanner.classList.add('hidden');
 applyWorldArt(s[0]);applyBackgroundSceneClass(s[0]==='mountain'?'bg-night':s[0]==='station'?'bg-sunset':'bg-daytime');setWeather(s[0]==='swamp'?'Rain':'Clear');
 const art=s[1],routine=routines.find(r=>r.art===art);if(routine){applyRoutine(routine);}else{girl.className='girl standing';setCharacterArt(art);girlProp.textContent='';applyTrainCar('living');}
@@ -345,23 +360,27 @@ if(playing&&clip){video.src=clip;video.hidden=false;video.play().catch(()=>{vide
 }
 function advance(){if(shot+1<shots[current].length){shot++;renderShot();return true;}stopDrama();$('ltSceneStatus').textContent='Chapter complete • Continue to the next chapter when ready.';return false;}
 function schedule(){clearTimeout(timer);if(playing&&!narrating)timer=setTimeout(()=>{if(advance())schedule();},14000);}
-function showChapter(n){stopDrama();stopVoice();current=Math.max(0,Math.min(story.length-1,n));shot=0;try{localStorage.setItem('lastTrainChapter',current);}catch(e){}$('ltTitle').textContent=story[current].title;$('ltProgress').textContent='Chapter '+(current+1)+' of '+story.length;$('ltText').textContent=story[current].text;$('ltText').scrollTop=0;$('ltArtifact').hidden=true;$('ltPrevChapter').disabled=current===0;$('ltNextChapter').disabled=current===story.length-1;Array.from(chapters.children).forEach((b,i)=>b.setAttribute('aria-current',String(i===current)));if(cinema)renderShot();}
+function showChapter(n){saveReading(true);stopDrama();stopVoice();current=Math.max(0,Math.min(story.length-1,n));shot=0;try{localStorage.setItem('lastTrainChapter',current);}catch(e){}$('ltTitle').textContent=story[current].title;$('ltProgress').textContent='Chapter '+(current+1)+' of '+story.length;$('ltText').textContent=story[current].text;displayedChapter=current;$('ltText').scrollTop=readingPosition();$('ltArtifact').hidden=true;$('ltPrevChapter').disabled=current===0;$('ltNextChapter').disabled=current===story.length-1;Array.from(chapters.children).forEach((b,i)=>b.setAttribute('aria-current',String(i===current)));if(cinema)renderShot();updatePlaybackButtons();}
 story.forEach((c,i)=>{const b=document.createElement('button');b.textContent=c.title;b.addEventListener('click',()=>showChapter(i));chapters.appendChild(b);});
 $('ltPrevChapter').onclick=()=>showChapter(current-1);$('ltNextChapter').onclick=()=>showChapter(current+1);
 $('ltNext').onclick=()=>{if(advance()&&playing)schedule();};
-$('ltPlay').onclick=()=>{if(playing){stopDrama();return;}playing=true;$('ltPlay').textContent='Pause mini-drama';shot=0;renderShot();startNarration();};
+$('ltPlay').onclick=()=>{if(playing){stopDrama();$('ltSceneStatus').textContent='Paused • Your place is saved.';return;}if(narrating)stopVoice();playing=true;shot=0;renderShot();startNarration();};
 async function startNarration(){
  if(narrating)stopVoice();
- narrating=true;$('ltNarrate').textContent='Stop narration';const token=++voiceRun;
+ window.LTMemory?.reset();narrating=true;voiceReady=false;updatePlaybackButtons();const token=++voiceRun;
+ const offset=resumeTime();
  try{
  const player=new Audio('assets/narration/chapter-'+String(current+1).padStart(2,'0')+'.mp3');voiceAudio=player;player.preload='metadata';
- $('ltSceneStatus').textContent='Loading Mara’s recorded narration…';
- player.ontimeupdate=()=>{if(token!==voiceRun)return;window.LTMemory?.sync(current,player.currentTime,player.duration);if(!playing||!Number.isFinite(player.duration))return;const target=Math.min(shots[current].length-1,Math.floor(player.currentTime/player.duration*shots[current].length));if(target!==shot){shot=target;renderShot();}};
- player.onended=()=>{if(token!==voiceRun)return;window.LTMemory?.reset();narrating=false;$('ltNarrate').textContent='Listen to chapter';if(playing)stopDrama();$('ltSceneStatus').textContent='Chapter complete • Continue to the next chapter when ready.';};
- await player.play();if(token!==voiceRun)return; $('ltSceneStatus').textContent='Playing Mara’s Kokoro Heart narration';
+ $('ltSceneStatus').textContent=offset>0?'Resuming Mara’s narration…':'Loading Mara’s recorded narration…';
+ if(offset>0){player.currentTime=offset;player.addEventListener('loadedmetadata',()=>{if(token!==voiceRun)return;if(Number.isFinite(player.duration)&&offset>=player.duration)player.currentTime=0;},{once:true});}
+ const sync=()=>{if(token!==voiceRun||!voiceReady||player.seeking)return;saveAudio();window.LTMemory?.sync(current,player.currentTime,player.duration);if(!playing||!Number.isFinite(player.duration)||player.duration<=0)return;const target=Math.min(shots[current].length-1,Math.floor(player.currentTime/player.duration*shots[current].length));if(target!==shot){shot=target;renderShot();}};
+ player.ontimeupdate=sync;player.onseeked=sync;
+ player.onended=()=>{if(token!==voiceRun)return;writeBookmark({time:0});voiceAudio=null;voiceReady=false;narrating=false;if(playing)stopDrama(false);else updatePlaybackButtons();window.LTMemory?.complete(current,player.duration);$('ltSceneStatus').textContent='Chapter complete • Continue to the next chapter when ready.';};
+ await player.play();if(token!==voiceRun)return;voiceReady=true;sync();$('ltSceneStatus').textContent=offset>0?'Resumed at '+formatPosition(player.currentTime)+' • Mara’s Kokoro Heart narration':'Playing Mara’s Kokoro Heart narration';
  }catch(e){if(token!==voiceRun)return;stopVoice();stopDrama();$('ltSceneStatus').textContent='Recorded narration is not available yet. No robotic fallback will play.';}
 }
-$('ltNarrate').onclick=()=>{if(narrating){stopVoice();if(playing)stopDrama();return;}startNarration();};
+$('ltNarrate').onclick=()=>{if(narrating){stopVoice();if(playing)stopDrama(false);$('ltSceneStatus').textContent='Paused • Your place is saved.';return;}startNarration();};
+$('ltRestart').onclick=()=>{stopDrama();stopVoice();writeBookmark({time:0,scroll:0});$('ltText').scrollTop=0;shot=0;if(cinema)renderShot();updatePlaybackButtons();$('ltSceneStatus').textContent='Chapter reset • Play or listen from the beginning.';};
 document.querySelectorAll('[data-lt-artifact]').forEach(b=>b.onclick=()=>{const el=$('ltArtifact');el.textContent=artifacts[b.dataset.ltArtifact];el.hidden=false;});
 function toggle(on){cinema=on;document.body.classList.toggle('lt-cinema',on);$('ltMode').textContent=on?'Explore live train':'Read / watch story';if(on){const oldPause=$('storyPauseBtn');if(!oldPause.disabled&&oldPause.textContent==='Pause Story')oldPause.click();paused=true;sceneEl.classList.remove('paused');if(!artMode)visualBtn.click();clearTimeout(radioEventTimer);clearTimeout(worldReturnTimer);showChapter(current);}else{stopDrama();stopVoice();outside.hidden=true;girl.style.visibility='';sceneEl.style.transform='';sceneEl.classList.remove('lt-stopped','paused');paused=false;pauseBtn.textContent='Pause';setWeather('Clear');updateRoutine(true);changeBackgroundScene(backgroundSceneIndex,true);}requestAnimationFrame(setTrack);}
 $('ltMode').onclick=()=>toggle(!cinema);toggle(true);

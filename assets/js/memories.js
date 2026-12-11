@@ -5,7 +5,8 @@ let artCache=null;
 const backgrounds={city:'city-day.png',station:'station-dusk.png',swamp:'swamp-rain.png',mountain:'mountain-night.png'};
 const poses={sleeping:'sleeping-bunk',standing:'standing',walking:'walking',reading:'reading',eating:'eating',window:'window',repairing:'repairing',radio:'radio',coal:'coal'};
 let layer=null,active=null,last=-1,side=-1;
-const fadeMs=1800,fading=new Set();
+const fadeMs=1800,holdSeconds=1,fading=new Set();
+let completionTimer=null;
 function ensure(){if(layer)return;layer=document.createElement('div');layer.id='ltMemoryRail';layer.setAttribute('aria-hidden','true');layer.hidden=true;document.getElementById('ltStory').append(layer);}
 function clear(){
  if(!active)return;
@@ -17,7 +18,7 @@ function clear(){
  const finish=()=>{if(!fading.delete(tile))return;tile.remove();if(!active&&!fading.size)layer.hidden=true;};
  exit.onfinish=finish;exit.oncancel=finish;
 }
-function reset(){clear();last=-1;}
+function reset(){clearTimeout(completionTimer);completionTimer=null;clear();last=-1;}
 function sprite(scene,pose,cls,style={}){const art=document.createElement('img');art.className=cls;art.src='assets/images/character/'+poses[pose]+'.png';art.alt='';Object.assign(art.style,style);scene.append(art);return art;}
 function show(b,i){
  ensure();clear();for(const tile of fading){Object.assign(tile.style,{position:'absolute',top:'0',left:'0',zIndex:'1'});}layer.hidden=false;side=(side+1+Math.floor(Math.random()*2))%3;layer.dataset.side=side;
@@ -33,6 +34,30 @@ function show(b,i){
  }
  const cap=document.createElement('div');cap.className='lt-memory-caption';const kicker=document.createElement('span');kicker.textContent='MARA’S MEMORY';const title=document.createElement('strong');title.textContent=b.title;cap.append(kicker,title);tile.append(scene,cap);layer.append(tile);active=tile;
 }
-function sync(chapter,time,duration){if(!Number.isFinite(duration)||duration<=0)return;const list=beats[chapter];const text=window.ZOMBIE_TRAIN_STORY[chapter].text;if(!list||!text)return;if(chapter===0){ensure();if(!artCache){artCache=chapterOneArt.map(src=>{const img=new Image();img.src=src;return img;});}}const words=s=>s.trim().split(/\s+/).filter(Boolean).length;const total=words(text);const p=time/duration;let selected=-1;for(let i=0;i<list.length;i++){const start=words(text.slice(0,list[i].pos))/total;const next=i+1<list.length?words(text.slice(0,list[i+1].pos))/total:1;const end=Math.min(next,start+Math.max(3,Math.min(9,duration*.08))/duration);if(p>=start&&p<end){selected=i;break;}}if(selected===last)return;last=selected;if(selected<0)clear();else show(chapter===0?{...list[selected],illustration:chapterOneArt[selected]}:list[selected],selected);}
-window.LTMemory={sync,reset};
+function timeline(chapter,duration){
+ const list=beats[chapter],text=window.ZOMBIE_TRAIN_STORY[chapter]?.text;
+ if(!list||!text||!Number.isFinite(duration)||duration<=0)return [];
+ const words=s=>s.trim().split(/\s+/).filter(Boolean).length,total=words(text);
+ const starts=list.map(b=>words(text.slice(0,b.pos))/total*duration);
+ const originalHold=Math.max(3,Math.min(9,duration*.08));
+ let previousEnd=0;
+ return starts.map((cue,i)=>{const next=starts[i+1]??duration;const originalEnd=Math.min(next,cue+originalHold);const start=Math.max(cue,previousEnd);const end=start+Math.max(0,originalEnd-cue)+holdSeconds;previousEnd=end;return{start,end};});
+}
+function sync(chapter,time,duration){
+ if(!Number.isFinite(duration)||duration<=0)return;
+ const list=beats[chapter],windows=timeline(chapter,duration);if(!list||!windows.length)return;
+ if(chapter===0){ensure();if(!artCache){artCache=chapterOneArt.map(src=>{const img=new Image();img.src=src;return img;});}}
+ const selected=windows.findIndex(w=>time>=w.start&&time<w.end);
+ if(selected===last)return;last=selected;if(selected<0)clear();else show(chapter===0?{...list[selected],illustration:chapterOneArt[selected]}:list[selected],selected);
+}
+function complete(chapter,duration){
+ clearTimeout(completionTimer);completionTimer=null;
+ const windows=timeline(chapter,duration),end=windows[windows.length-1]?.end;
+ if(!Number.isFinite(end)||end<=duration){reset();return;}
+ // Finish any extended holds without changing or replaying the recorded audio.
+ const started=performance.now();
+ function tick(){const t=duration+(performance.now()-started)/1000;if(t>=end){reset();return;}sync(chapter,t,duration);const next=windows.flatMap(w=>[w.start,w.end]).find(boundary=>boundary>t);completionTimer=setTimeout(tick,Math.max(16,((next??end)-t)*1000+5));}
+ tick();
+}
+window.LTMemory={sync,reset,complete};
 })();
