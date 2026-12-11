@@ -146,7 +146,7 @@
       const buffer = await loadingMusic;
       if (!musicOn || token !== musicVersion || disposed) return;
       musicSource = source(buffer,musicBus,1,true); musicSource.s.start();
-      fade(musicBus.gain,liveMode?.42:0,3); status.textContent = 'Quiet instrumental • soft piano and warm pads • continuous loop';
+      fade(musicBus.gain,liveMode?.65:0,3); status.textContent = 'Quiet instrumental • soft piano and warm pads • continuous loop';
     } catch(e) { if(token===musicVersion) {musicOn=false;buttons();showError(e);} }
   }
   async function ensureSounds() {
@@ -259,7 +259,7 @@
   });
   window.addEventListener('pageshow',e=>{if(e.persisted)location.reload();});
   window.ZOMBIE_TRAIN_AMBIENT={
-    setLiveMode:on=>{liveMode=!!on;if(!liveMode){cancelRadio();clearTimeout(effectTimer);if(ctx){fade(musicBus.gain,0,.35);fade(soundsBus.gain,0,.35);}return;}if(ctx){fade(musicBus.gain,musicOn?.42:0,1.4);fade(soundsBus.gain,soundsOn?.65:0,1.4);}syncActivity();applyEnvironment();queueRadio(3,8);queueEffect();},
+    setLiveMode:on=>{liveMode=!!on;if(!liveMode){cancelRadio();clearTimeout(effectTimer);if(ctx){fade(musicBus.gain,0,.35);fade(soundsBus.gain,0,.35);}return;}if(ctx){fade(musicBus.gain,musicOn?.65:0,1.4);fade(soundsBus.gain,soundsOn?.65:0,1.4);}syncActivity();applyEnvironment();queueRadio(3,8);queueEffect();},
     requestRadio:()=>{if(soundsOn&&liveMode&&activity==='radioing'&&!voice)queueRadio(3,8);},
     getState:()=>({musicOn,soundsOn,activity,radioActive:!!voice,radioQueued:radioTimer!=null,lastLine,
       activeSources:active.size,environmentLoops:loops.size,musicDuration:musicSource?.s.buffer.duration||0})

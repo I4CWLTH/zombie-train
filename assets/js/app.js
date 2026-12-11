@@ -266,7 +266,25 @@ function updateRoutine(force = false) {
   }
 }
 
+function paintLiveMeters(){
+  for(const [name,value,meter] of [['energy',energy,energyMeter],['food',food,foodMeter],['safety',safety,safetyMeter]]){
+    const percent=Math.round(value),level=percent<35?'low':percent<65?'mid':'high';
+    meter.value=value;meter.dataset.level=level;meter.setAttribute('aria-valuetext',percent+' percent');
+    const label=document.getElementById(name+'Value');label.textContent=percent+'%';label.dataset.level=level;
+  }
+}
 function updateNeeds() {
+  if(liveJourney.active){
+    const c=girl.classList,rest=c.contains('sleeping'),meal=c.contains('cooking'),work=c.contains('coaling')||c.contains('repairing')||c.contains('walking');
+    const jitter=()=> (Math.random()-.5)*.8;
+    energy+=(rest?.62:work?-.33:meal?.12:-.09)+jitter();
+    food+=(meal?.52:rest?-.055:work?-.19:-.11)+jitter()*.55;
+    safety+=(weather==='Rain'?-.10:.10)+(Math.random()-.5)*.75;
+    if(Math.random()<.028){energy-=1+Math.random()*2.2;food-=.5+Math.random()*1.3;}
+    if(Math.random()<.025)safety-=1.5+Math.random()*3;
+    energy=Math.max(0,Math.min(100,energy));food=Math.max(0,Math.min(100,food));safety=Math.max(0,Math.min(100,safety));
+    paintLiveMeters();return;
+  }
   const asleep = activeRoutineName.includes('Sleeping');
   energy += asleep ? 0.22 * speed : -0.03 * speed;
   food -= 0.018 * speed;
@@ -351,7 +369,7 @@ function triggerEvent(forceType = null) {
     : events[Math.floor(Math.random() * events.length)];
 
   showEvent(e.text);
-  if(liveJourney.active)recordLiveMoment(e.text);
+  if(liveJourney.active){recordLiveMoment(e.text);if(e.type==='radio'){delete girl.dataset.liveTask;document.getElementById('liveCabProps').dataset.task='';}}
 
   switch (e.type) {
     case 'zombies':
@@ -429,13 +447,24 @@ carBtn.addEventListener('click', () => {
 });
 
 // The live journey is independent of the novel's authored chapter shots.
-const liveJourney={active:false,remaining:0,last:null,history:[],count:0};
+const liveJourney={active:false,remaining:0,last:null,history:[],count:0,recent:[]};
 const liveMoments=[
  ['Morning coffee','cooking','eating','living','☕','Mara wraps her hands around a warm mug and watches the morning light.',6,11],
+ ['Watering the plants','standing','standing','living','','She carefully waters the little plants she has kept alive by the window.',6,18,'water'],
+ ['Writing in her journal','reading','reading','living','','She writes a few lines about the journey, and what she hopes to find.',6,24,'write'],
+ ['Sharpening a tool','repairing','repairing','workshop','','At the workbench, she draws a file across an old tool to keep it useful.',6,21,'tool'],
+ ['Checking the door latch','standing','standing','living','','She tests the door latch, making sure the carriage is secure.',0,24,'door'],
+ ['Inspecting the wheel assembly','repairing','repairing','engine','','From inside the engine, she checks the running gear and listens for unusual rattles.',6,22,'wheel'],
+ ['Folding a blanket','standing','standing','living','','She folds a worn blanket and straightens the bunk.',6,21,'cloth'],
+ ['Wiping the table','standing','standing','living','','She wipes the table with a cloth and puts away the morning dishes.',6,22,'cloth'],
+ ['Mending worn clothes','reading','reading','living','','She sits down to mend a small tear in her clothing.',7,23,'cloth'],
+ ['Resting in her bunk','sleeping','sleeping','living','','She lies down for a little while, listening to the rhythm of the wheels.',0,24],
+ ['Writing down radio frequencies','reading','reading','living','','She adds the last radio frequency to her notebook.',6,24,'write'],
+ ['Checking the water supply','standing','standing','living','','She measures the remaining water and sets aside enough for tomorrow.',6,23,'water'],
  ['Checking supplies','standing','standing','living','','She counts the tins and water bottles, making a plan for the day.',6,19],
  ['Reading a few pages','reading','reading','living','▰','She turns another page. The steady rhythm of the rails is almost comforting.',6,23],
  ['Watching the landscape','windowing','window','living','','For a while, she simply watches the world drift past the window.',5,24],
- ['Walking through the cars','walking','walking','living','','Mara stretches her legs and checks the passage between the cars.',6,22],
+ ['Walking through the cars','walking','walking','living','','Mara stretches her legs and checks the passage between the cars.',6,22,'walk'],
  ['Checking the boiler','repairing','repairing','engine','🔧','She checks the engine gauges and listens for anything unusual.',6,22],
  ['Feeding the fire','coaling','coal','engine','⚒','She adds a little coal to keep the train moving.',6,22],
  ['Working on the generator','repairing','repairing','workshop','🔧','A small repair keeps the lights and radio working.',7,22],
@@ -458,18 +487,26 @@ function recordLiveMoment(message){
 }
 function chooseLiveMoment(forceName=null){
  if(!liveJourney.active||document.body.classList.contains('lt-cinema'))return;
- const hour=simMinutes/60;let choices=liveMoments.filter(x=>x[0]!==liveJourney.last&&hour>=x[6]&&hour<x[7]);
+ const hour=simMinutes/60;let choices=liveMoments.filter(x=>!liveJourney.recent.includes(x[0])&&hour>=x[6]&&hour<x[7]);
+ if(!choices.length)choices=liveMoments.filter(x=>x[0]!==liveJourney.last&&hour>=x[6]&&hour<x[7]);
  if(!choices.length)choices=liveMoments.filter(x=>x[0]!==liveJourney.last);
  let chosen=forceName?liveMoments.find(x=>x[0]===forceName):null;
- if(!chosen&&liveJourney.count%5===4&&hour>=6&&hour<22)chosen=liveMoments[10];
+ if(!chosen&&energy<32&&liveJourney.last!=='Resting in her bunk')chosen=liveMoments.find(x=>x[0]==='Resting in her bunk');
+ if(!chosen&&food<32&&hour>=6&&hour<23&&liveJourney.last!=='Lunch break')chosen=liveMoments.find(x=>x[0]==='Lunch break');
+ if(!chosen&&safety<45&&liveJourney.last!=='Checking the door latch')chosen=liveMoments.find(x=>x[0]==='Checking the door latch');
+ if(!chosen&&liveJourney.count%6===5&&hour>=6&&hour<22)chosen=liveMoments.find(x=>x[0]==='Listening to the radio');
+ if(!chosen&&liveJourney.count===1&&hour>=6&&hour<18)chosen=liveMoments.find(x=>x[0]==='Watering the plants');
  if(!chosen)chosen=choices[Math.floor(Math.random()*choices.length)];
- const [name,cls,art,car,prop,thought]=chosen;
- liveJourney.count++;liveJourney.last=name;liveJourney.remaining=(name.includes('Sleeping')||cls==='sleeping'?60000:26000)+Math.random()*22000;
- manualCarLockUntil=0;applyRoutine({name,cls,art,car,prop});recordLiveMoment(thought);
+ const [name,cls,art,car,prop,thought,,,task='']=chosen;
+ liveJourney.count++;liveJourney.last=name;liveJourney.recent=[name,...liveJourney.recent].slice(0,5);liveJourney.remaining=(cls==='sleeping'?60000:19000)+Math.random()*22000;
+ manualCarLockUntil=0;applyRoutine({name,cls,art,car,prop});girl.dataset.liveTask=task;document.getElementById('liveCabProps').dataset.task=task;recordLiveMoment(thought);
+ if(task==='door'||task==='wheel')safety=Math.min(100,safety+3+Math.random()*4);
+ if(cls==='cooking')food=Math.min(100,food+2+Math.random()*3);
+ paintLiveMeters();
  if(cls==='radioing')window.ZOMBIE_TRAIN_AMBIENT?.requestRadio();
 }
-function resetLiveJourney(){liveJourney.active=false;liveJourney.remaining=0;backgroundSceneGeneration++;backgroundSceneTransitioning=false;scene.classList.remove('background-cycle-transition','scene-transition');sceneFade.classList.remove('active');clearTimeout(showEvent.t);eventBanner.classList.add('hidden');}
-function startLiveJourney(){liveJourney.active=true;liveJourney.count=0;chooseLiveMoment(simMinutes>=360&&simMinutes<660?'Morning coffee':null);}
+function resetLiveJourney(){delete girl.dataset.liveTask;document.getElementById('liveCabProps').dataset.task='';liveJourney.active=false;liveJourney.remaining=0;backgroundSceneGeneration++;backgroundSceneTransitioning=false;scene.classList.remove('background-cycle-transition','scene-transition');sceneFade.classList.remove('active');clearTimeout(showEvent.t);eventBanner.classList.add('hidden');}
+function startLiveJourney(){liveJourney.active=true;liveJourney.count=0;liveJourney.recent=[];chooseLiveMoment(simMinutes>=360&&simMinutes<660?'Morning coffee':null);}
 document.getElementById('liveRadioBtn').addEventListener('click',()=>{if(!liveJourney.active||paused)return;chooseLiveMoment('Listening to the radio');});
 setInterval(() => {
   if (paused) return;
@@ -491,8 +528,9 @@ setInterval(() => {
     updateBackgroundStatus();
   }
 
-  if (Math.random() < 0.075 * speed) spawnZombie(1 + Math.floor(Math.random() * 2), 0.55);
+  if (Math.random() < 0.075 * speed) {spawnZombie(1 + Math.floor(Math.random() * 2), 0.55);if(liveJourney.active&&Math.random()<.35)safety=Math.max(0,safety-1-Math.random()*2);}
   if (Math.random() < (liveJourney.active?.0035:.0016) * speed) triggerEvent();
+  if(liveJourney.active){safety=Math.max(0,Math.min(100,safety));paintLiveMeters();}
 }, 1500);
 
 updateClock();

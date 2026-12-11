@@ -31,6 +31,23 @@ body.lt-cinema #liveJourney{display:none!important}
 .live-journey-header{display:flex;align-items:center;justify-content:space-between;gap:12px}.live-kicker{display:block;color:#d9ab70;font-size:10px;letter-spacing:.16em;margin-bottom:5px}#liveThought{font:400 16px/1.4 Georgia,serif}.live-indicator{color:#c3b598;font-size:10px;letter-spacing:.08em;white-space:nowrap;display:flex;align-items:center;gap:6px}.live-indicator i{width:7px;height:7px;border-radius:50%;background:#a6bf9a;box-shadow:0 0 8px #a6bf9a60}.live-log-row{display:flex;gap:10px;align-items:baseline;color:#c5baaa;font-size:12px;line-height:1.4}.live-log-row time{color:#d9ab70;flex:none;font-variant-numeric:tabular-nums}#liveLog{display:grid;gap:5px;margin-top:10px}
 body:not(.lt-cinema) .scene.art-mode #girlArt{transform-origin:50% 85%;animation:ltAct 4.8s ease-in-out infinite}body:not(.lt-cinema) .scene.art-mode .girl.coaling #girlArt,body:not(.lt-cinema) .scene.art-mode .girl.repairing #girlArt{animation:ltWork 2.5s ease-in-out infinite}body:not(.lt-cinema) .scene.art-mode .girl.sleeping #girlArt{animation:ltAct 6.5s ease-in-out infinite}body:not(.lt-cinema) .scene.paused #girlArt{animation-play-state:paused!important}
 @media(prefers-reduced-motion:reduce){body:not(.lt-cinema) .scene.art-mode #girlArt{animation:none!important}}
+#liveCabProps{display:none;pointer-events:none;position:absolute;inset:0;z-index:10}
+body:not(.lt-cinema) .scene.art-mode #liveCabProps{display:block}
+#liveCabProps svg{position:absolute;overflow:visible;filter:drop-shadow(0 1px 2px #19140dbb)}
+.live-plants{width:7.3%;left:29%;bottom:36.4%}.live-leaves{transform-origin:50% 70%;animation:liveLeaves 5s ease-in-out infinite}
+.live-action-prop{display:none;width:7%;left:25%;bottom:37%}
+#liveCabProps[data-task="water"] .live-water,#liveCabProps[data-task="write"] .live-journal,#liveCabProps[data-task="tool"] .live-tool,#liveCabProps[data-task="door"] .live-latch,#liveCabProps[data-task="cloth"] .live-cloth{display:block}
+.live-water{left:24%;bottom:39%;width:7.7%}.live-can{transform-origin:40% 40%;animation:livePour 4s ease-in-out infinite}.live-drops{animation:liveDrops 4s ease-in-out infinite}
+.live-journal{left:24.6%;bottom:37%;width:7.2%}.live-pen{animation:livePen 2.2s ease-in-out infinite}.live-tool{left:53.2%;bottom:37%;width:7%}.live-file{animation:liveFile 1.8s ease-in-out infinite}.live-latch{left:37%;bottom:34%;width:3.4%}.live-handle{transform-origin:32px 36px;animation:liveLatch 3s ease-in-out infinite}.live-cloth{left:25%;bottom:36%;width:6.5%;animation:liveFile 3.4s ease-in-out infinite}
+body:not(.lt-cinema) .scene.art-mode .girl[data-live-task="water"]{left:24%!important}
+body:not(.lt-cinema) .scene.art-mode .girl[data-live-task="door"]{left:31%!important}
+body:not(.lt-cinema) .scene.art-mode .girl[data-live-task="wheel"]{left:64%!important}
+body:not(.lt-cinema) .scene.art-mode .girl[data-live-task="tool"]{left:49.6%!important}
+body:not(.lt-cinema) .scene.art-mode .girl[data-live-task="walk"]{animation:liveWalk 15s ease-in-out infinite!important}
+body:not(.lt-cinema) .scene.paused #liveCabProps *,body:not(.lt-cinema) .scene.paused .girl[data-live-task="walk"]{animation-play-state:paused!important}
+@keyframes liveLeaves{50%{transform:rotate(3deg)}}@keyframes livePour{0%,100%{transform:rotate(-8deg)}50%{transform:rotate(17deg)}}@keyframes liveDrops{0%,18%,90%,100%{opacity:0;transform:translateY(-3px)}45%,70%{opacity:.9;transform:translateY(3px)}}@keyframes livePen{50%{transform:translate(-5px,3px) rotate(2deg)}}@keyframes liveFile{50%{transform:translateX(6px)}}@keyframes liveLatch{50%{transform:rotate(30deg)}}@keyframes liveWalk{0%,100%{left:20.4%}50%{left:35%}}
+@media(prefers-reduced-motion:reduce){#liveCabProps *,body:not(.lt-cinema) .scene.art-mode .girl[data-live-task="walk"]{animation:none!important}}
+#liveJourney .live-kicker{letter-spacing:.13em}.live-meter-value{font-size:11px;font-variant-numeric:tabular-nums;color:#e8dfd1;min-width:36px;text-align:right}.live-meter-value[data-level="low"]{color:#e7a58d}.live-meter-value[data-level="mid"]{color:#d9b78c}.meter-group progress{transition:filter .35s}.meter-group progress[data-level="low"]{accent-color:#c47661;filter:saturate(1.3)}.meter-group progress[data-level="mid"]{accent-color:#c5a365}
 #ltMode{white-space:nowrap}body.lt-cinema #app{height:auto;min-height:100svh;grid-template-rows:auto minmax(320px,58vh) auto}
 body.lt-cinema .bottom-hud{display:none}body:not(.lt-cinema) #ltStory,body:not(.lt-cinema) #ltCaption,body:not(.lt-cinema) #ltVideo{display:none!important}
 #ltStory{padding:clamp(16px,3vw,40px);max-width:1180px;width:100%;margin:auto;color:#e8dfd1;display:grid;grid-template-columns:minmax(170px,240px) 1fr;gap:26px}
@@ -249,7 +266,14 @@ body:not(.lt-cinema) #ltMemoryRail{display:none!important}
           <div class="window-view window-view-3"></div>
         </div>
 
-        <div class="steam-stack" aria-hidden="true"><span class="steam-puff puff-1"></span><span class="steam-puff puff-2"></span><span class="steam-puff puff-3"></span><span class="steam-puff puff-4"></span></div>
+        <div id="liveCabProps" aria-hidden="true">
+<svg class="live-plants" viewBox="0 0 100 80"><defs><linearGradient id="livePot" x2="1" y2="1"><stop stop-color="#b88358"/><stop offset="1" stop-color="#5a3829"/></linearGradient></defs><g stroke="#354d32" stroke-width="2" fill="none"><path d="M27 57Q31 34 22 17M28 52Q14 39 10 29M29 46Q40 28 44 14M70 58Q65 33 73 12M69 45Q84 36 90 23M69 49Q57 31 51 24"/></g><g class="live-leaves" fill="#64804d" stroke="#394a31" stroke-width=".7"><path d="M22 30Q4 19 14 9Q29 12 22 30M29 43Q39 20 48 18Q55 34 29 43M22 44Q4 43 4 25Q17 24 22 44M71 29Q58 8 74 5Q83 14 71 29M71 43Q83 18 95 21Q99 35 71 43M66 47Q47 42 48 25Q65 29 66 47"/></g><path fill="url(#livePot)" stroke="#4b3529" d="M14 54H43L39 75H19ZM55 54H84L80 75H60Z"/><path stroke="#b48b60" stroke-width="2" d="M13 55H44M54 55H85"/><path stroke="#7a624b" stroke-width="3" d="M4 77H96"/></svg>
+<svg class="live-action-prop live-water" viewBox="0 0 100 80"><g class="live-can" fill="#738279" stroke="#34443e" stroke-width="2"><path d="M14 29H48L52 55H12Z"/><path d="M15 31Q-3 19 2 43Q6 48 13 43" fill="none"/><path d="M47 36L75 20L78 25L51 48Z"/><path d="M75 18L83 21L80 29L73 26Z"/></g><g class="live-drops" stroke="#9bbdc4" stroke-width="2" stroke-linecap="round"><path d="M81 32L79 42M87 35L85 47M92 37L89 50"/></g></svg>
+<svg class="live-action-prop live-journal" viewBox="0 0 100 65"><path d="M12 16Q32 10 50 19Q70 10 88 16V52Q66 46 50 55Q30 46 12 52Z" fill="#c6b28a" stroke="#5b4938" stroke-width="2"/><path d="M50 20V54M20 25L43 28M20 33L43 36M20 41L43 44M57 27L80 24M57 35L80 32" stroke="#806d53" fill="none"/><path class="live-pen" d="M67 39L86 13" stroke="#45352a" stroke-width="3" stroke-linecap="round"/></svg>
+<svg class="live-action-prop live-tool" viewBox="0 0 100 65"><rect x="14" y="46" width="70" height="9" rx="3" fill="#69645d" stroke="#403d37"/><g class="live-file"><path d="M20 40L68 16L74 26L26 49Z" fill="#92948a" stroke="#4b4c46"/><path d="M68 16L88 8L93 18L74 26Z" fill="#795333" stroke="#483a2d"/></g></svg>
+<svg class="live-action-prop live-latch" viewBox="0 0 65 75"><rect x="8" y="10" width="48" height="55" rx="3" fill="#57483a" stroke="#a28a69" stroke-width="2"/><path d="M15 18H48M15 57H48" stroke="#80674f"/><g class="live-handle" stroke="#b6a183" stroke-width="5" stroke-linecap="round"><path d="M32 36H50"/><circle cx="32" cy="36" r="4" fill="#715a43"/></g></svg>
+<svg class="live-action-prop live-cloth" viewBox="0 0 100 60"><path d="M12 42L24 17L76 15L88 42L68 49L28 48Z" fill="#9e9179" stroke="#5f574a"/><path d="M27 22L37 44M48 20L57 45M69 20L74 42" stroke="#c3b39a" stroke-width="2"/></svg>
+</div><div class="steam-stack" aria-hidden="true"><span class="steam-puff puff-1"></span><span class="steam-puff puff-2"></span><span class="steam-puff puff-3"></span><span class="steam-puff puff-4"></span></div>
         <div class="wheels"><i></i><i></i><i></i><i></i></div>
       </section>
 
@@ -265,9 +289,9 @@ body:not(.lt-cinema) #ltMemoryRail{display:none!important}
         <span id="activityLabel">Reading</span>
       </div>
       <div class="meter-group">
-        <label>Energy <progress id="energyMeter" max="100" value="82"></progress></label>
-        <label>Food <progress id="foodMeter" max="100" value="76"></progress></label>
-        <label>Safety <progress id="safetyMeter" max="100" value="91"></progress></label>
+        <label>Energy <progress id="energyMeter" max="100" value="82"></progress><span class="live-meter-value" id="energyValue">82%</span></label>
+        <label>Food <progress id="foodMeter" max="100" value="76"></progress><span class="live-meter-value" id="foodValue">76%</span></label>
+        <label>Safety <progress id="safetyMeter" max="100" value="91"></progress><span class="live-meter-value" id="safetyValue">91%</span></label>
       </div>
       <div class="controls">
         <button id="pauseBtn">Pause</button>
@@ -292,8 +316,8 @@ body:not(.lt-cinema) #ltMemoryRail{display:none!important}
 
   <script src="assets/data/story.js"></script>
 <script>window.ZOMBIE_TRAIN_STORY.push(...[{"title":"Chapter 11 — The Last Drop","mood":"danger","text":"The faucet coughed once and went silent. I looked at the empty cup. The water supply was almost gone.\n\nRain began ticking on the roof. I found Thomas's old collection tarp and secured it while the train stood on an empty siding. The storm gave me enough water to buy time, not enough to stop worrying.\n\nAs I climbed back inside, lightning revealed a figure standing beside the rails. It raised one hand. Then it was gone."},{"title":"Chapter 12 — The Bridge","mood":"danger","text":"The bridge appeared through the fog, a black line over a flooded river. Something was wrong with its far end. I stopped before reaching it.\n\nI stared through the binoculars. A warning flag hung from a broken signal. Someone had put it there recently.\n\nOn the back of the flag, written in white paint, was a single word: NORTH. For the first time in months, I had a direction that came from another human being."},{"title":"Chapter 13 — The Knock","mood":"radio","text":"Three knocks came from the workshop door. I held my breath. The dead do not usually knock like that.\n\nA stranger called through the metal. She said her name was Ruth. She had been following the railway to a settlement. I passed a bottle of water through the window without opening the door.\n\nBefore she disappeared into the trees, she told me something I could not stop thinking about. There was a list of survivors at the old northern station."},{"title":"Chapter 14 — The Names","mood":"memory","text":"The station was empty when I arrived. A board beside the platform was covered in names, dates, and arrows. I searched every line.\n\nHalfway down, in handwriting I almost recognized, were the words Ellison family. Three people. Northbound.\n\nI touched the letters. I could not tell when they had been written. I could not tell whether they meant my family. But my hands were shaking.\n\nThe radio crackled before I could take another breath."},{"title":"Chapter 15 — Still Moving","mood":"ending","text":"The voice on the radio asked for anyone traveling north. I answered. My name is Mara Ellison. I'm looking for my family.\n\nFor a long time there was only static. Then a faint voice asked me to repeat my name.\n\nI did. The signal faded before I could make out the reply. I took Caleb's little dinosaur from my backpack and placed it beside the window.\n\nThe train rolled into the sunrise. For once, I was not moving just to stay alive. I was moving toward something."}]);</script>
-  <script src="assets/js/app.js?v=live-journey-1"></script>
-  <script src="assets/js/ambient.js?v=quiet-journey-1"></script>
+  <script src="assets/js/app.js?v=live-journey-2"></script>
+  <script src="assets/js/ambient.js?v=quiet-journey-2"></script>
   <script src="assets/js/audio.js"></script>
 <script src="assets/js/memories.js?v=memory-hold-resume-2"></script>
 <script>
