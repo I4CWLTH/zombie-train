@@ -9,7 +9,9 @@
   let musicOn = false, soundsOn = false, disposed = false, liveMode = false;
   const volumeControl=document.getElementById('audioVolume');let masterBus;
   let musicVersion = 0, soundsVersion = 0;
-  let radioTimer, effectTimer, voice = null, lastLine = -1;
+  let radioTimer, effectTimer, voice = null, lastLine = -1, radioBusy=false, radioUtterance=null, radioDeadline=null, radioBag=[], nextRadioAt=0, radioReady=false;
+  const radioScenes=window.LT_RADIO_SCENES||[];
+  const gap=()=>120000+Math.random()*180000;
   let activity = '', radioGeneration = 0;
   const cache = new Map(), active = new Set(), loops = new Map();
   const levels = { train: .16, wind: .16, rain: .14 };
@@ -150,7 +152,7 @@
     } catch(e) { if(token===musicVersion) {musicOn=false;buttons();showError(e);} }
   }
   async function ensureSounds() {
-    const names = ['train','wind','rain','distant-moan','radio-static',...Array.from({length:5},(_,i)=>`radio-${i+1}`)];
+    const names = ['train','wind','rain','distant-moan','radio-static'];
     const results = await Promise.allSettled(names.map(n=>load(`${n}.wav`)));
     const failures = names.filter((_,i)=>results[i].status==='rejected');
     if (failures.length) {
@@ -171,47 +173,82 @@
     }
   }
   function cancelRadio() {
-    radioGeneration++; clearTimeout(radioTimer); radioTimer=null;
-    stop(voice,.12); voice=null;
+    radioGeneration++;clearTimeout(radioTimer);radioTimer=null;clearTimeout(radioDeadline);
+    stop(voice,.12);voice=null;radioBusy=false;
+    if(radioUtterance){radioUtterance=null;window.speechSynthesis?.cancel();}
   }
-  function queueRadio(min=9,max=22) {
-    clearTimeout(radioTimer);
-    if (!soundsOn || !liveMode || activity!=='radioing' || disposed) return;
-    const generation = radioGeneration;
-    radioTimer=setTimeout(()=>{
-      radioTimer=null;
-      if(generation!==radioGeneration || !soundsOn || !liveMode || activity!=='radioing') return;
-      // Keep narration intelligible and never add to its speech synthesis queue.
-      if(window.speechSynthesis?.speaking && !window.speechSynthesis.paused) {queueRadio(7,14);return;}
-      playRadio();
-    },(min+Math.random()*(max-min))*1000);
+  function queueRadio(min=120,max=300){
+    clearTimeout(radioTimer);radioTimer=null;
+    if(!soundsOn||!liveMode||disposed||!radioReady||radioBusy)return;
+    const generation=radioGeneration;
+    const delay=Math.max(1000,nextRadioAt-Date.now(),(min+Math.random()*(max-min))*1000);
+    radioTimer=setTimeout(()=>{radioTimer=null;if(generation!==radioGeneration)return;playRadio();},delay);
   }
   function shot(name,level) {
     if(!soundsOn || !buffers[name]) return null;
     const item=source(buffers[name],soundsBus,0);
-    item.s.start(); fade(item.g.gain,level,.25); return item;
+    item.s.start(); fade(item.g.gain,level,.10); return item;
   }
-  function playRadio() {
-    if(!soundsOn || !liveMode || activity!=='radioing' || voice) return;
-    const choices=[0,1,2,3,4].filter(i=>i!==lastLine && buffers[`radio-${i+1}`]);
-    if(!choices.length) {queueRadio(30,50);return;}
-    lastLine=choices[Math.floor(Math.random()*choices.length)];
-    shot('radio-static',.055);
-    const item=source(buffers[`radio-${lastLine+1}`],soundsBus,0);
-    const high=ctx.createBiquadFilter(), low=ctx.createBiquadFilter();
-    high.type='highpass'; high.frequency.value=340;
-    low.type='lowpass'; low.frequency.value=2400;
-    item.s.disconnect();item.s.connect(high).connect(low).connect(item.g);item.nodes.push(high,low);
-    voice=item;item.s.start(ctx.currentTime+.45);fade(item.g.gain,.20,.7);
-    const cleanup=item.s.onended;
-    item.s.onended=()=>{cleanup();if(voice===item){voice=null;if(soundsOn&&liveMode&&activity==='radioing')queueRadio(14,25);}};
+  function radioNoise(){
+    const item=shot('radio-static',.085);if(item)stop(item,.30);
+  }
+  function pickScene(){
+    if(!radioBag.length){
+      radioBag=radioScenes.map((_,i)=>i);
+      for(let i=radioBag.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[radioBag[i],radioBag[j]]=[radioBag[j],radioBag[i]];}
+      if(radioBag[0]===lastLine&&radioBag.length>1)[radioBag[0],radioBag[1]]=[radioBag[1],radioBag[0]];
+    }
+    return radioBag.shift();
+  }
+  function finishRadio(token){
+    if(token!==radioGeneration)return;
+    clearTimeout(radioDeadline);radioDeadline=null;
+    if(radioUtterance){radioUtterance=null;window.speechSynthesis?.cancel();}
+    stop(voice,.09);voice=null;radioBusy=false;radioNoise();
+    nextRadioAt=Date.now()+gap();queueRadio(0,0);
+  }
+  function fallbackSpeech(scene,token){
+    const synth=window.speechSynthesis;
+    if(!synth||typeof SpeechSynthesisUtterance==='undefined'){finishRadio(token);return;}
+    const voices=synth.getVoices().filter(v=>/^en/i.test(v.lang));
+    const female=voices.find(v=>/zira|samantha|jenny|female|aria/i.test(v.name))||voices[0];
+    const male=voices.find(v=>/david|daniel|guy|male|mark/i.test(v.name)&&v!==female)||voices.find(v=>v!==female)||female;
+    const other=voices.find(v=>v!==female&&v!==male)||female;
+    let i=0;
+    const speak=()=>{
+      if(token!==radioGeneration)return;
+      if(i>=scene[1].length){finishRadio(token);return;}
+      const [role,line]=scene[1][i++];const u=new SpeechSynthesisUtterance(line);
+      const selected=role==='mara'?female:role==='man'?male:other;
+      if(selected)u.voice=selected;u.lang=selected?.lang||'en-US';u.rate=1.12;u.pitch=role==='man'?.87:role==='young'?1.15:role==='mara'?1:.94;
+      u.volume=Math.min(.65,Number(volumeControl.value)/100*.8);radioUtterance=u;
+      u.onend=()=>{if(radioUtterance!==u||token!==radioGeneration)return;radioUtterance=null;setTimeout(speak,140);};
+      u.onerror=()=>{if(radioUtterance===u){radioUtterance=null;finishRadio(token);}};
+      synth.speak(u);
+    };speak();
+  }
+  async function playRadio(){
+    if(!soundsOn||!liveMode||!radioReady||radioBusy||disposed)return;
+    if(Date.now()<nextRadioAt){queueRadio(0,0);return;}
+    if(!window.LTLiveRadio?.ready()||activity==='sleeping'||window.speechSynthesis?.speaking){queueRadio(25,55);return;}
+    if(!radioScenes.length||!window.LTLiveRadio.attend())return;
+    radioBusy=true;const token=radioGeneration,index=pickScene();lastLine=index;
+    const scene=radioScenes[index];window.LTLiveRadio.report('Radio • '+scene[0]+': '+scene[1].map(([r,l])=>(r==='mara'?'Mara: ':'Voice: ')+l).join(' / '));
+    let buffer=null;
+    try{buffer=await load('radio-scenes/scene-'+String(index+1).padStart(2,'0')+'.mp3');}catch(_){}
+    if(token!==radioGeneration||!radioBusy||!liveMode||!soundsOn)return;
+    radioNoise();radioDeadline=setTimeout(()=>finishRadio(token),10000);
+    if(!buffer){fallbackSpeech(scene,token);return;}
+    const item=source(buffer,soundsBus,0);voice=item;
+    item.s.start(ctx.currentTime+.2);fade(item.g.gain,.65,.15);
+    const cleanup=item.s.onended;item.s.onended=()=>{cleanup();if(voice===item){voice=null;finishRadio(token);}};
   }
   function queueEffect() {
     clearTimeout(effectTimer);
     if(!soundsOn || !liveMode || disposed) return;
     effectTimer=setTimeout(()=>{
       if(!soundsOn||!liveMode)return;
-      if(activity==='radioing'){if(!voice)queueRadio(3,8);}else if(Math.random()<.35){shot('distant-moan',activity==='sleeping'?.012:.025);}else{routineSound();}
+      if(activity==='radioing'){/* radio has its own cooldown */}else if(Math.random()<.35){shot('distant-moan',activity==='sleeping'?.012:.025);}else{routineSound();}
       queueEffect();
     },(22+Math.random()*35)*1000);
   }
@@ -227,7 +264,7 @@
   async function toggleSounds() {
     const token=++soundsVersion;soundsOn=!soundsOn;buttons();
     if(!soundsOn) {
-      cancelRadio();clearTimeout(effectTimer);
+      radioReady=false;cancelRadio();clearTimeout(effectTimer);
       if(ctx) {fade(soundsBus.gain,0,.3);for(const item of active)if(item!==musicSource)stop(item,.3);loops.clear();}
       return;
     }
@@ -238,12 +275,12 @@
       for(const name of ['train','wind','rain'])if(buffers[name]) {
         const item=source(buffers[name],soundsBus,0,true);item.s.start();loops.set(name,item);
       }
-      fade(soundsBus.gain,liveMode?.65:0,2);applyEnvironment();queueRadio(3,8);queueEffect();
+      radioReady=true;fade(soundsBus.gain,liveMode?.65:0,2);applyEnvironment();queueRadio(25,60);queueEffect();
     }catch(e){if(token===soundsVersion){soundsOn=false;buttons();showError(e);}}
   }
   function syncActivity() {
     const next=girl.classList.contains('radioing')?'radioing':girl.classList.contains('sleeping')?'sleeping':'other';
-    if(next!==activity){cancelRadio();activity=next;applyEnvironment();queueRadio(3,8);if(liveMode)routineSound();}
+    if(next!==activity){activity=next;applyEnvironment();if(liveMode)routineSound();}
   }
   // The real visible character class is authoritative for routines AND event overrides.
   const activityObserver=new MutationObserver(syncActivity);
@@ -259,9 +296,9 @@
   });
   window.addEventListener('pageshow',e=>{if(e.persisted)location.reload();});
   window.ZOMBIE_TRAIN_AMBIENT={
-    setLiveMode:on=>{liveMode=!!on;if(!liveMode){cancelRadio();clearTimeout(effectTimer);if(ctx){fade(musicBus.gain,0,.35);fade(soundsBus.gain,0,.35);}return;}if(ctx){fade(musicBus.gain,musicOn?.65:0,1.4);fade(soundsBus.gain,soundsOn?.65:0,1.4);}syncActivity();applyEnvironment();queueRadio(3,8);queueEffect();},
-    requestRadio:()=>{if(soundsOn&&liveMode&&activity==='radioing'&&!voice)queueRadio(3,8);},
-    getState:()=>({musicOn,soundsOn,activity,radioActive:!!voice,radioQueued:radioTimer!=null,lastLine,
+    setLiveMode:on=>{liveMode=!!on;if(!liveMode){cancelRadio();clearTimeout(effectTimer);if(ctx){fade(musicBus.gain,0,.35);fade(soundsBus.gain,0,.35);}return;}if(ctx){fade(musicBus.gain,musicOn?.65:0,1.4);fade(soundsBus.gain,soundsOn?.65:0,1.4);}syncActivity();applyEnvironment();queueRadio(25,60);queueEffect();},
+    requestRadio:async manual=>{if(!liveMode)return;if(manual&&!soundsOn)await toggleSounds();if(!soundsOn||!radioReady||radioBusy)return;if(manual&&Date.now()<nextRadioAt){window.LTLiveRadio?.report('Mara checks the radio. Nothing but faint static for now.');radioNoise();return;}if(manual){queueRadio(1,3);}else if(!radioTimer)queueRadio(25,60);},
+    getState:()=>({musicOn,soundsOn,activity,radioActive:radioBusy,radioQueued:radioTimer!=null,lastLine,
       activeSources:active.size,environmentLoops:loops.size,musicDuration:musicSource?.s.buffer.duration||0})
   };
 })();

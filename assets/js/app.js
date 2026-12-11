@@ -503,11 +503,16 @@ function chooseLiveMoment(forceName=null){
  if(task==='door'||task==='wheel')safety=Math.min(100,safety+3+Math.random()*4);
  if(cls==='cooking')food=Math.min(100,food+2+Math.random()*3);
  paintLiveMeters();
- if(cls==='radioing')window.ZOMBIE_TRAIN_AMBIENT?.requestRadio();
+ if(cls==='radioing')window.ZOMBIE_TRAIN_AMBIENT?.requestRadio(false);
 }
 function resetLiveJourney(){delete girl.dataset.liveTask;document.getElementById('liveCabProps').dataset.task='';liveJourney.active=false;liveJourney.remaining=0;backgroundSceneGeneration++;backgroundSceneTransitioning=false;scene.classList.remove('background-cycle-transition','scene-transition');sceneFade.classList.remove('active');clearTimeout(showEvent.t);eventBanner.classList.add('hidden');}
 function startLiveJourney(){liveJourney.active=true;liveJourney.count=0;liveJourney.recent=[];chooseLiveMoment(simMinutes>=360&&simMinutes<660?'Morning coffee':null);}
-document.getElementById('liveRadioBtn').addEventListener('click',()=>{if(!liveJourney.active||paused)return;chooseLiveMoment('Listening to the radio');});
+window.LTLiveRadio={
+ ready:()=>liveJourney.active&&!paused&&!document.body.classList.contains('lt-cinema'),
+ attend:()=>{if(!window.LTLiveRadio.ready())return false;if(!girl.classList.contains('radioing'))chooseLiveMoment('Listening to the radio');liveJourney.remaining=Math.max(liveJourney.remaining,16000);return true;},
+ report:(message)=>recordLiveMoment(message)
+};
+document.getElementById('liveRadioBtn').addEventListener('click',()=>{if(!window.LTLiveRadio.ready())return;window.LTLiveRadio.attend();window.ZOMBIE_TRAIN_AMBIENT?.requestRadio(true);});
 setInterval(() => {
   if (paused) return;
 

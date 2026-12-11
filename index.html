@@ -25,7 +25,7 @@
 .scene.speed-2 .wheels i::before,.scene.speed-2 .wheels::before,.scene.speed-2 .wheels::after{animation-duration:.775s!important}
 .scene.speed-4 .wheels i::before,.scene.speed-4 .wheels::before,.scene.speed-4 .wheels::after{animation-duration:.3875s!important}
 .scene.speed-2 .wheels i:nth-child(4)::before{animation-duration:.3875s!important}.scene.speed-4 .wheels i:nth-child(4)::before{animation-duration:.19375s!important}
-#speedBtn[hidden],#storyAudioBtn[hidden],#storyPauseBtn[hidden],#audioStatus[hidden]{display:none!important}
+#pauseBtn[hidden],#visualBtn[hidden],#carBtn[hidden],#speedBtn[hidden],#storyAudioBtn[hidden],#storyPauseBtn[hidden],#audioStatus[hidden]{display:none!important}
 #liveJourney{flex-basis:100%;width:100%;padding:12px 14px;border:1px solid #6b594560;border-radius:8px;background:#1a1918;color:#e8dfd1}
 body.lt-cinema #liveJourney{display:none!important}
 .live-journey-header{display:flex;align-items:center;justify-content:space-between;gap:12px}.live-kicker{display:block;color:#d9ab70;font-size:10px;letter-spacing:.16em;margin-bottom:5px}#liveThought{font:400 16px/1.4 Georgia,serif}.live-indicator{color:#c3b598;font-size:10px;letter-spacing:.08em;white-space:nowrap;display:flex;align-items:center;gap:6px}.live-indicator i{width:7px;height:7px;border-radius:50%;background:#a6bf9a;box-shadow:0 0 8px #a6bf9a60}.live-log-row{display:flex;gap:10px;align-items:baseline;color:#c5baaa;font-size:12px;line-height:1.4}.live-log-row time{color:#d9ab70;flex:none;font-variant-numeric:tabular-nums}#liveLog{display:grid;gap:5px;margin-top:10px}
@@ -294,11 +294,11 @@ body:not(.lt-cinema) #ltMemoryRail{display:none!important}
         <label>Safety <progress id="safetyMeter" max="100" value="91"></progress><span class="live-meter-value" id="safetyValue">91%</span></label>
       </div>
       <div class="controls">
-        <button id="pauseBtn">Pause</button>
+        <button id="pauseBtn" hidden>Pause</button>
         <button id="speedBtn" hidden>Speed: 1x</button>
         <button id="eventBtn">Trigger Event</button><button id="liveRadioBtn" type="button">Check radio</button>
-        <button id="visualBtn">Visuals: Art</button>
-        <button id="carBtn">Car: Living</button>
+        <button id="visualBtn" hidden>Visuals: Art</button>
+        <button id="carBtn" hidden>Car: Living</button>
         <button id="ambientMusicBtn" aria-pressed="false">Ambient Music: Off</button>
         <button id="ambientSoundsBtn" aria-pressed="false">Ambient Sounds: Off</button>
         <button id="storyAudioBtn" hidden>Start Story Audio</button>
@@ -316,8 +316,9 @@ body:not(.lt-cinema) #ltMemoryRail{display:none!important}
 
   <script src="assets/data/story.js"></script>
 <script>window.ZOMBIE_TRAIN_STORY.push(...[{"title":"Chapter 11 — The Last Drop","mood":"danger","text":"The faucet coughed once and went silent. I looked at the empty cup. The water supply was almost gone.\n\nRain began ticking on the roof. I found Thomas's old collection tarp and secured it while the train stood on an empty siding. The storm gave me enough water to buy time, not enough to stop worrying.\n\nAs I climbed back inside, lightning revealed a figure standing beside the rails. It raised one hand. Then it was gone."},{"title":"Chapter 12 — The Bridge","mood":"danger","text":"The bridge appeared through the fog, a black line over a flooded river. Something was wrong with its far end. I stopped before reaching it.\n\nI stared through the binoculars. A warning flag hung from a broken signal. Someone had put it there recently.\n\nOn the back of the flag, written in white paint, was a single word: NORTH. For the first time in months, I had a direction that came from another human being."},{"title":"Chapter 13 — The Knock","mood":"radio","text":"Three knocks came from the workshop door. I held my breath. The dead do not usually knock like that.\n\nA stranger called through the metal. She said her name was Ruth. She had been following the railway to a settlement. I passed a bottle of water through the window without opening the door.\n\nBefore she disappeared into the trees, she told me something I could not stop thinking about. There was a list of survivors at the old northern station."},{"title":"Chapter 14 — The Names","mood":"memory","text":"The station was empty when I arrived. A board beside the platform was covered in names, dates, and arrows. I searched every line.\n\nHalfway down, in handwriting I almost recognized, were the words Ellison family. Three people. Northbound.\n\nI touched the letters. I could not tell when they had been written. I could not tell whether they meant my family. But my hands were shaking.\n\nThe radio crackled before I could take another breath."},{"title":"Chapter 15 — Still Moving","mood":"ending","text":"The voice on the radio asked for anyone traveling north. I answered. My name is Mara Ellison. I'm looking for my family.\n\nFor a long time there was only static. Then a faint voice asked me to repeat my name.\n\nI did. The signal faded before I could make out the reply. I took Caleb's little dinosaur from my backpack and placed it beside the window.\n\nThe train rolled into the sunrise. For once, I was not moving just to stay alive. I was moving toward something."}]);</script>
-  <script src="assets/js/app.js?v=live-journey-2"></script>
-  <script src="assets/js/ambient.js?v=quiet-journey-2"></script>
+  <script src="assets/js/app.js?v=live-radio-1"></script>
+  <script src="assets/data/radio-scenes.js?v=1"></script>
+  <script src="assets/js/ambient.js?v=radio-scenes-1"></script>
   <script src="assets/js/audio.js"></script>
 <script src="assets/js/memories.js?v=memory-hold-resume-2"></script>
 <script>
