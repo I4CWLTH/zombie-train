@@ -2472,3 +2472,27 @@ body { overflow-y: auto; }
   bottom: calc(13% - min(1390px, 96vw, 180cqh) * .112) !important;
 }
 .scene.art-mode.paused .girl.sleeping { animation-play-state: paused !important; }
+
+/* Keep zombie sprites proportional to the train and anchored to terrain lanes. */
+.scene.art-mode .zombie-field .zombie {
+  --zombie-height: min(112px, 14vw, 17cqh);
+  width: calc(var(--zombie-height) * .8);
+  height: var(--zombie-height);
+  /* Override the legacy per-spawn size and height offsets. */
+  scale: none !important;
+  bottom: 18% !important;
+  transform-origin: center bottom;
+}
+.scene.art-mode .zombie-field .zombie.front-low {
+  --zombie-height: min(132px, 16vw, 20cqh);
+  bottom: 4% !important;
+}
+.scene.art-mode .zombie-field .zombie.front-high {
+  --zombie-height: min(122px, 15vw, 18cqh);
+  bottom: 9% !important;
+}
+.scene.art-mode .zombie-field .zombie.lt-distant {
+  --zombie-height: min(76px, 9vw, 11cqh);
+  bottom: 21% !important;
+}
+.scene.art-mode .zombie-art { display: block; }
