@@ -6,6 +6,8 @@ on:
     paths:
       - '.github/workflows/narration.yml'
       - 'scripts/generate_narration.py'
+      - 'assets/data/expanded-finale.json'
+      - 'scripts/publish_expanded_finale.py'
 permissions:
   contents: write
 concurrency:
@@ -22,16 +24,16 @@ jobs:
           python-version: '3.11'
       - run: sudo apt-get update && sudo apt-get install -y espeak-ng ffmpeg
       - run: pip install torch --index-url https://download.pytorch.org/whl/cpu && pip install 'kokoro==0.9.4' soundfile numpy
-      - run: python scripts/generate_narration.py
+      - run: python scripts/publish_expanded_finale.py
         env:
           OMP_NUM_THREADS: '2'
           MKL_NUM_THREADS: '2'
-      - name: Publish audio only
+      - name: Publish expanded finale atomically
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add assets/narration/*.mp3
+          git add assets/narration/chapter-{11,12,13,14,15}.mp3 index.html assets/js/memories.js assets/data/memory-times.js STORY_TRANSCRIPT.txt
           if git diff --cached --quiet; then exit 0; fi
-          git commit -m "Publish compressed Kokoro Heart chapter narration"
+          git commit -m "Publish expanded chapters 11–15 with synchronized narration and artwork"
           git pull --rebase origin main
           git push origin HEAD:main
