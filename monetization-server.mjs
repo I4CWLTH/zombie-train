@@ -2,6 +2,7 @@ import { createReadStream, readFileSync, statSync } from 'node:fs';
 import { createServer } from 'node:http';
 import { extname } from 'node:path';
 import { runInNewContext } from 'node:vm';
+import { handleCheckout, readerAccount } from './monetization-checkout.mjs';
 
 const FREE_CHAPTERS = 3;
 const root = new URL('./', import.meta.url);
@@ -57,7 +58,7 @@ const lockedReader = replaceOnce(freeReader, 'function showChapter(n){', [
 const publicReader = replaceOnce(
   replaceOnce(lockedReader, 'const bookmarkKey=', 'if(story[current]?.locked)current=0;\nconst bookmarkKey='),
   '</body>',
-  '<dialog id="purchasePrompt" aria-labelledby="purchaseTitle"><h2 id="purchaseTitle">Unlock Chapters 4–15</h2><p>One purchase unlocks the remaining chapters and their narration.</p><p id="checkoutStatus">Sandbox checkout is being configured.</p><form method="dialog"><button>Keep reading the free chapters</button></form></dialog></body>');
+  '<dialog id="purchasePrompt" aria-labelledby="purchaseTitle"><h2 id="purchaseTitle">Unlock Chapters 4–15</h2><p>One purchase unlocks the remaining chapters and their narration.</p><p><a href="/checkout">Continue to PayPal Sandbox</a></p><form method="dialog"><button>Keep reading the free chapters</button></form></dialog></body>');
 const landing = replaceOnce(
   replaceOnce(read('landing.html'), 'assets/images/memories/ch15/scene-07.webp', 'assets/images/memories/ch02/scene-01.webp'),
   'href="index.html"', 'href="/read"');
@@ -122,33 +123,41 @@ function stream(req, res, path, cache) {
   input.pipe(res);
 }
 
-function serve(req, res) {
+async function serve(req, res) {
   // An allowlist keeps repository sources, raw manuscripts, and build files private.
-  const path = new URL(req.url, 'http://localhost').pathname;
+  const url = new URL(req.url, 'http://localhost');
+  const { pathname: path } = url;
   const html = 'text/html; charset=utf-8';
   const js = 'text/javascript; charset=utf-8';
   res.setHeader('X-Content-Type-Options', 'nosniff');
+  if (await handleCheckout(req, res, url, reply)) return;
   if (req.method !== 'GET' && req.method !== 'HEAD') return reply(req, res, 405, 'Method not allowed');
   if (path === '/healthz') return reply(req, res, 200, 'ok');
   if (path === '/' || path === '/landing.html') return reply(req, res, 200, landing, html);
-  if (path === '/read' || path === '/index.html') return reply(req, res, 200, publicReader, html);
-  if (path === '/assets/data/story.js') return reply(req, res, 200, 'window.ZOMBIE_TRAIN_STORY=' + jsonForScript(freeStory) + ';', js);
-  if (path === '/assets/data/memory-art.js') return reply(req, res, 200, art[1], js);
-  if (path === '/assets/data/memory-times.js') return reply(req, res, 200, timings[1], js);
-  if (path === '/assets/js/memories.js') return reply(req, res, 200, lockedMemories, js);
-  if (path === '/assets/js/audio.js') return reply(req, res, 200, freeAudio, js);
   const chapterAsset = narration.exec(path) || illustration.exec(path);
+  const isPaidAsset = chapterAsset && Number(chapterAsset[1]) > FREE_CHAPTERS;
+  const accountAwareRoute = ['/read', '/index.html', '/assets/data/story.js', '/assets/data/memory-art.js',
+    '/assets/data/memory-times.js', '/assets/js/memories.js', '/assets/js/audio.js'].includes(path);
+  const paid = (isPaidAsset || accountAwareRoute) && Boolean((await readerAccount(req))?.capture_id);
+  const manifestIndex = paid ? 0 : 1;
+
+  if (path === '/read' || path === '/index.html') return reply(req, res, 200, paid ? reader : publicReader, html);
+  if (path === '/assets/data/story.js') return reply(req, res, 200, 'window.ZOMBIE_TRAIN_STORY=' + jsonForScript(paid ? story : freeStory) + ';', js);
+  if (path === '/assets/data/memory-art.js') return reply(req, res, 200, art[manifestIndex], js);
+  if (path === '/assets/data/memory-times.js') return reply(req, res, 200, timings[manifestIndex], js);
+  if (path === '/assets/js/memories.js') return reply(req, res, 200, paid ? memories : lockedMemories, js);
+  if (path === '/assets/js/audio.js') return reply(req, res, 200, paid ? read('assets/js/audio.js') : freeAudio, js);
   if (chapterAsset) {
-    if (Number(chapterAsset[1]) > FREE_CHAPTERS) return reply(req, res, 403, 'Chapter locked');
-    return stream(req, res, path, 'public, max-age=300');
+    if (isPaidAsset && !paid) return reply(req, res, 403, 'Chapter locked');
+    return stream(req, res, path, isPaidAsset ? privateCache : 'public, max-age=300');
   }
   if (publicFiles.has(path) || sharedImage.test(path) || sharedAudio.test(path)) return stream(req, res, path, 'public, max-age=300');
   return reply(req, res, 404, 'File not found');
 }
 
-createServer((req, res) => {
+createServer(async (req, res) => {
   try {
-    serve(req, res);
+    await serve(req, res);
   } catch (error) {
     console.error(error);
     if (res.headersSent) return res.destroy(error);
