@@ -218,9 +218,9 @@
       if(i>=scene[1].length){finishRadio(token);return;}
       const [role,line]=scene[1][i++];const u=new SpeechSynthesisUtterance(line);
       const selected=role==='mara'?female:role==='man'?male:other;
-      if(selected)u.voice=selected;u.lang=selected?.lang||'en-US';u.rate=1.12;u.pitch=role==='man'?.87:role==='young'?1.15:role==='mara'?1:.94;
+      if(selected)u.voice=selected;u.lang=selected?.lang||'en-US';u.rate=1.0;u.pitch=role==='man'?.87:role==='young'?1.15:role==='mara'?1:.94;
       u.volume=Math.min(.65,Number(volumeControl.value)/100*.8);radioUtterance=u;
-      u.onend=()=>{if(radioUtterance!==u||token!==radioGeneration)return;radioUtterance=null;setTimeout(speak,140);};
+      u.onend=()=>{if(radioUtterance!==u||token!==radioGeneration)return;radioUtterance=null;setTimeout(speak,280);};
       u.onerror=()=>{if(radioUtterance===u){radioUtterance=null;finishRadio(token);}};
       synth.speak(u);
     };speak();
@@ -236,7 +236,7 @@
     const name='radio-scenes/scene-'+String(index+1).padStart(2,'0')+'.mp3';
     try{buffer=await load(name);}catch(_){}finally{cache.delete(name);}
     if(token!==radioGeneration||!radioBusy||!liveMode||!soundsOn)return;
-    radioNoise();radioDeadline=setTimeout(()=>finishRadio(token),10000);
+    radioNoise();radioDeadline=setTimeout(()=>finishRadio(token),buffer ? Math.ceil(buffer.duration*1000)+1500 : 30000);
     if(!buffer){fallbackSpeech(scene,token);return;}
     const item=source(buffer,soundsBus,0);voice=item;
     item.s.start(ctx.currentTime+.2);fade(item.g.gain,.65,.15);

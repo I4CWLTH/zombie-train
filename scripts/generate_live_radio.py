@@ -20,7 +20,7 @@ for i, (_, dialogue) in enumerate(scenes,1):
     target = out / f'scene-{i:02}.mp3'
     pieces = [static(.15)]
     for role, line in dialogue:
-        clips = [np.asarray(audio,dtype=np.float32) for _,_,audio in pipeline(line,voice=voices[role],speed=1.08) if audio is not None]
+        clips = [np.asarray(audio,dtype=np.float32) for _,_,audio in pipeline(line,voice=voices[role],speed=1.0) if audio is not None]
         assert clips, (i,role)
         speech = np.concatenate(clips)
         active = np.flatnonzero(np.abs(speech) > .008)
@@ -34,14 +34,14 @@ for i, (_, dialogue) in enumerate(scenes,1):
             speech,_=sf.read(filtered,dtype='float32')
         peak=max(float(np.max(np.abs(speech))),.01)
         speech=speech*(.62/peak)
-        pieces.extend([speech,static(.12)])
+        pieces.extend([speech, static(.22) if rng.random() < .35 else np.zeros(int(sr*.28),dtype=np.float32)])
     audio=np.concatenate(pieces)
     with tempfile.TemporaryDirectory() as temp:
         wav=pathlib.Path(temp)/'clip.wav'; sf.write(wav,audio,sr)
         duration=len(audio)/sr
-        af = f'atempo={duration/4.85:.5f}' if duration>5 else 'anull'
-        if duration<3: af='apad=whole_dur=3'
+        af = f'atempo={duration/24.5:.5f}' if duration>24.5 else 'anull'
+        if duration<5.1: af='apad=whole_dur=5.1'
         subprocess.run(['ffmpeg','-hide_banner','-loglevel','error','-y','-i',str(wav),'-af',af,'-ac','1','-ar','24000','-codec:a','libmp3lame','-b:a','48k',str(target)],check=True)
     actual=float(subprocess.check_output(['ffprobe','-v','error','-show_entries','format=duration','-of','default=noprint_wrappers=1:nokey=1',str(target)]))
-    assert 2.95<=actual<=5.2,(i,actual)
+    assert 5<=actual<=25,(i,actual)
     print(f'{target.name}: {actual:.2f} seconds',flush=True)

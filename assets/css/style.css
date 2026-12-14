@@ -2496,3 +2496,8 @@ body { overflow-y: auto; }
   bottom: 21% !important;
 }
 .scene.art-mode .zombie-art { display: block; }
+
+/* Gentle movement for the cabin plant; no layout changes. */
+@keyframes livePlantSway { 0%,100% { transform:rotate(-3deg); } 50% { transform:rotate(3deg); } }
+.plant { transform-origin:50% 100%; animation:livePlantSway 4.8s ease-in-out infinite; }
+@media (prefers-reduced-motion:reduce) { .plant { animation:none; } }

@@ -9,6 +9,14 @@ window.LT_RADIO_SCENES = [
       [
         "mara",
         "I hear you. Go ahead."
+      ],
+      [
+        "man",
+        "Name's Ellis. I'm on a roof near the river. Is that a train I hear?"
+      ],
+      [
+        "mara",
+        "Could be mine. Keep your radio close."
       ]
     ]
   ],
@@ -22,6 +30,14 @@ window.LT_RADIO_SCENES = [
       [
         "woman",
         "I hear—"
+      ],
+      [
+        "woman",
+        "Sorry, the battery is loose. My name is Ruth. Can you hear me now?"
+      ],
+      [
+        "mara",
+        "Much better. Stay on this channel."
       ]
     ]
   ],
@@ -35,6 +51,14 @@ window.LT_RADIO_SCENES = [
       [
         "mara",
         "Where are you?"
+      ],
+      [
+        "woman",
+        "We're collecting rain in cooking pots, but there are four of us."
+      ],
+      [
+        "mara",
+        "I wish I had enough to share. Keep looking for clean water."
       ]
     ]
   ],
@@ -48,6 +72,14 @@ window.LT_RADIO_SCENES = [
       [
         "mara",
         "Understood. Thank you."
+      ],
+      [
+        "man",
+        "Saw movement beyond the fence last night. They follow the light."
+      ],
+      [
+        "mara",
+        "I'll cover the windows before dark."
       ]
     ]
   ],
@@ -57,6 +89,18 @@ window.LT_RADIO_SCENES = [
       [
         "young",
         "Is anybody there? Please help."
+      ],
+      [
+        "mara",
+        "I'm listening. Tell me your name."
+      ],
+      [
+        "young",
+        "Jamie. My dad went looking for food and hasn't come back."
+      ],
+      [
+        "mara",
+        "Keep your radio with you, Jamie."
       ]
     ]
   ],
@@ -70,6 +114,14 @@ window.LT_RADIO_SCENES = [
       [
         "mara",
         "Yes. Still moving."
+      ],
+      [
+        "man",
+        "Thought you'd stopped for good. I'm glad to hear that engine."
+      ],
+      [
+        "mara",
+        "It needed some work. I'm managing for now."
       ]
     ]
   ],
@@ -79,6 +131,14 @@ window.LT_RADIO_SCENES = [
       [
         "mara",
         "This is Mara. Come in."
+      ],
+      [
+        "man",
+        "This is Walter. You're coming through faintly."
+      ],
+      [
+        "mara",
+        "Thank goodness. I thought the radio was broken."
       ]
     ]
   ],
@@ -92,6 +152,14 @@ window.LT_RADIO_SCENES = [
       [
         "mara",
         "I'm on the rails."
+      ],
+      [
+        "woman",
+        "There are abandoned cars all the way to the bridge."
+      ],
+      [
+        "mara",
+        "Thanks for telling me. Are you somewhere safe?"
       ]
     ]
   ],
@@ -105,6 +173,14 @@ window.LT_RADIO_SCENES = [
       [
         "mara",
         "Mara. Northbound."
+      ],
+      [
+        "man",
+        "Got it. I'm losing you behind the hills."
+      ],
+      [
+        "mara",
+        "I'll try again when the signal clears."
       ]
     ]
   ],
@@ -118,6 +194,14 @@ window.LT_RADIO_SCENES = [
       [
         "mara",
         "Stay safe."
+      ],
+      [
+        "woman",
+        "An old schoolhouse. We found blankets in a cupboard."
+      ],
+      [
+        "mara",
+        "That sounds almost comfortable. Get some rest."
       ]
     ]
   ],
@@ -131,6 +215,14 @@ window.LT_RADIO_SCENES = [
       [
         "mara",
         "I'm sorry. No."
+      ],
+      [
+        "young",
+        "He's my brother. Brown jacket, always carries a red backpack."
+      ],
+      [
+        "mara",
+        "I'll remember that. What's your name?"
       ]
     ]
   ],
@@ -144,6 +236,14 @@ window.LT_RADIO_SCENES = [
       [
         "mara",
         "Which station?"
+      ],
+      [
+        "man",
+        "The little one with the blue roof. We used to work there."
+      ],
+      [
+        "mara",
+        "I haven't seen it yet. I'll keep an eye out."
       ]
     ]
   ],
@@ -157,6 +257,14 @@ window.LT_RADIO_SCENES = [
       [
         "mara",
         "So am I."
+      ],
+      [
+        "woman",
+        "My daughter laughed today for the first time in weeks."
+      ],
+      [
+        "mara",
+        "That's good to hear. I needed that."
       ]
     ]
   ],
@@ -170,6 +278,14 @@ window.LT_RADIO_SCENES = [
       [
         "mara",
         "I'll listen."
+      ],
+      [
+        "man",
+        "Same channel, if the batteries hold."
+      ],
+      [
+        "mara",
+        "I'll leave the radio on for a while."
       ]
     ]
   ],
@@ -183,6 +299,14 @@ window.LT_RADIO_SCENES = [
       [
         "man",
         "I'm here."
+      ],
+      [
+        "man",
+        "Name's Frank. I've been listening since sunrise."
+      ],
+      [
+        "mara",
+        "I'm Mara. It's nice to hear another person."
       ]
     ]
   ],
@@ -196,6 +320,14 @@ window.LT_RADIO_SCENES = [
       [
         "mara",
         "What's her name?"
+      ],
+      [
+        "young",
+        "Lucy. She's twelve. We got separated at the market."
+      ],
+      [
+        "mara",
+        "I'll listen for her name. I hope you find her."
       ]
     ]
   ],
@@ -209,6 +341,14 @@ window.LT_RADIO_SCENES = [
       [
         "mara",
         "Same here."
+      ],
+      [
+        "woman",
+        "At least the buckets are filling up."
+      ],
+      [
+        "mara",
+        "My roof is leaking again. I should fix that."
       ]
     ]
   ],
@@ -222,6 +362,14 @@ window.LT_RADIO_SCENES = [
       [
         "mara",
         "I won't."
+      ],
+      [
+        "man",
+        "My wife used to say tomorrow is another chance."
+      ],
+      [
+        "mara",
+        "I think I'll remember that. Thank you."
       ]
     ]
   ],
@@ -235,6 +383,14 @@ window.LT_RADIO_SCENES = [
       [
         "mara",
         "Hello? Hello?"
+      ],
+      [
+        "woman",
+        "Sorry. It was just a loose shutter. I'm all right."
+      ],
+      [
+        "mara",
+        "You scared me. Take care of yourself."
       ]
     ]
   ],
@@ -248,6 +404,14 @@ window.LT_RADIO_SCENES = [
       [
         "man",
         "I'll be here."
+      ],
+      [
+        "man",
+        "I'll save a little battery for you."
+      ],
+      [
+        "mara",
+        "Good night, then. Talk tomorrow."
       ]
     ]
   ]
